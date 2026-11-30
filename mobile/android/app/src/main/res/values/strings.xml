@@ -16,4 +16,7 @@
     <string name="calls_missed">Missed call</string>
     <string name="calls_call_back">Call back</string>
     <string name="calls_message">Message</string>
+    <!-- Meta (Facebook) app events: installs, launches, sign-ups (plugins/meta-events). -->
+    <string name="facebook_app_id">1985845965431578</string>
+    <string name="facebook_client_token">dacad3c8f2d23a0c30a4574541477171</string>
 </resources>

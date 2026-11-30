@@ -100,6 +100,8 @@ type CapacitorGlobal = {
     /** Android builds from 1.3: Google Play's install referrer (the app's own plugin). */
     InstallReferrer?: { get(): Promise<{ referrer: string | null }> };
     OuiCalls?: CallsPlugin;
+    /** Builds from 1.7: Meta's SDK (mobile/plugins/meta-events). */
+    MetaEvents?: { log(event: { name: string; params?: Record<string, string | number> }): Promise<void> };
   };
 };
 
@@ -127,6 +129,11 @@ export function nativeOAuthRedirect() {
   // Apple's sign-in sheet (iOS 1.5+) catches ouiknow:// itself.
   if (cap?.getPlatform() !== "ios" || cap.Plugins.OuiCalls?.signIn) return NATIVE_AUTH_CALLBACK;
   return `${window.location.origin}/auth/callback-app`;
+}
+
+/** Meta's app events, in app builds that have them. */
+export function nativeMetaEvents() {
+  return capacitor()?.Plugins.MetaEvents ?? null;
 }
 
 /** The calls plugin, in app builds that have it. */

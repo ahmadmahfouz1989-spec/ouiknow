@@ -131,6 +131,23 @@ The Play developer account is a personal one: Google only allows a
 production release after a closed test with at least 12 testers opted in
 for 14 days in a row.
 
+## Meta (Facebook) app events
+
+`plugins/meta-events` is the app's own plugin around Meta's SDK (iOS
+`FacebookCore` 18.1.1: 19.x needs a newer Xcode than 26.2; Android
+`facebook-core`). App ID `1985845965431578` ("Ouiknow" on
+developers.facebook.com) and its client token are in `Info.plist` and
+`res/values/strings.xml`. The SDK logs installs and launches by itself;
+sign-ups (`fb_mobile_complete_registration`) and a finished About you
+(`ProfileCompleted`) come from the website: the server leaves them in the
+`meta_events` cookie for app requests, and `components/meta-pixel.tsx`
+hands them to the plugin. The app never sends to the Conversions API.
+
+Store forms to keep in step: App Store privacy ("Data used to track you":
+no, there's no tracking prompt and no IDFA; device ID / product
+interaction / identifiers shared with Meta for advertising), Google Play
+Data safety and "Advertising ID: yes" (the SDK adds `AD_ID`).
+
 ## Privacy manifest
 
 `ios/App/App/PrivacyInfo.xcprivacy` declares no tracking (the Meta Pixel

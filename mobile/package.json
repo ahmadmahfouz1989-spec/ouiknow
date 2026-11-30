@@ -20,7 +20,8 @@
     "@capacitor/haptics": "8.0.2",
     "@capacitor/ios": "8.5.2",
     "@capacitor/push-notifications": "8.1.2",
-    "@capacitor/splash-screen": "8.0.2"
+    "@capacitor/splash-screen": "8.0.2",
+    "ouiknow-meta-events": "file:plugins/meta-events"
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.2"

@@ -61,6 +61,12 @@
             android:name=".calls.CallActionReceiver"
             android:exported="false" />
 
+        <!-- Meta (Facebook) app events (plugins/meta-events): the SDK starts
+             itself from these and logs installs and launches. -->
+        <meta-data android:name="com.facebook.sdk.ApplicationId" android:value="@string/facebook_app_id" />
+        <meta-data android:name="com.facebook.sdk.ClientToken" android:value="@string/facebook_client_token" />
+        <meta-data android:name="com.facebook.sdk.AutoLogAppEventsEnabled" android:value="true" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

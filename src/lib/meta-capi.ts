@@ -3,7 +3,7 @@ import { cookies, headers } from "next/headers";
 import { createHash, randomUUID } from "node:crypto";
 import { APP_USER_AGENT_MARKER } from "@/lib/app-user-agent";
 import { internationalNumber } from "@/lib/phone";
-import { META_EVENTS_COOKIE, META_PIXEL_ID, type MetaParams, type QueuedMetaEvent } from "@/lib/meta-events";
+import { APP_META_EVENTS, META_EVENTS_COOKIE, META_PIXEL_ID, type MetaParams, type QueuedMetaEvent } from "@/lib/meta-events";
 
 // Meta's Conversions API: the same events as the Pixel, sent from the
 // server, so ad blockers and Safari's tracking limits can't drop them, and
@@ -73,7 +73,8 @@ export function readQueue(raw: string | undefined): QueuedMetaEvent[] {
  * Reports one event to Meta for the current request's visitor: through
  * the Conversions API (after the response is sent), and -- unless
  * `pixel: false` -- queued for the browser Pixel under the same event ID.
- * Requests from the iOS/Android apps are never reported (see MetaPixel).
+ * Requests from the iOS/Android apps skip the Conversions API: the app
+ * logs the few events in APP_META_EVENTS through Meta's SDK instead.
  * Never throws.
  */
 export async function reportMetaEvent(
@@ -92,11 +93,12 @@ export async function reportMetaEvent(
   try {
     const h = await headers();
     const userAgent = h.get("user-agent") ?? "";
-    if (userAgent.includes(APP_USER_AGENT_MARKER)) return;
+    const app = userAgent.includes(APP_USER_AGENT_MARKER);
+    if (app && !(name in APP_META_EVENTS)) return;
 
     const jar = await cookies();
     const eventId = options.eventId ?? randomUUID();
-    if (options.pixel !== false) {
+    if (options.pixel !== false || app) {
       const queue = [...readQueue(jar.get(META_EVENTS_COOKIE)?.value), { n: name, id: eventId, ...(options.params && { p: options.params }) }];
       (options.cookieTarget ?? jar).set(META_EVENTS_COOKIE, Buffer.from(JSON.stringify(queue.slice(-QUEUE_LIMIT))).toString("base64url"), {
         path: "/",
@@ -106,7 +108,7 @@ export async function reportMetaEvent(
     }
 
     const token = process.env.META_CAPI_TOKEN;
-    if (!token || process.env.NODE_ENV !== "production") return;
+    if (app || !token || process.env.NODE_ENV !== "production") return;
 
     const sourceUrl = options.sourceUrl ?? h.get("referer");
     const fbc = clickId(jar.get("_fbc")?.value, sourceUrl);

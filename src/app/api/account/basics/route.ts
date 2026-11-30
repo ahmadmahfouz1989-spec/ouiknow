@@ -9,6 +9,7 @@ import { NATIONALITIES } from "@/lib/validation/profile";
 import { refreshUserSearchText } from "@/lib/search-text";
 import { removeProfilePhotoIfUnused } from "@/lib/storage-cleanup";
 import { notifyAdminsOfPendingReview } from "@/lib/admin/pending-review";
+import { reportMetaEvent } from "@/lib/meta-capi";
 
 const bodySchema = z.object({
   fullName: z.string().trim().min(2, "Enter your name").max(80, "Name is too long"),
@@ -77,6 +78,10 @@ export async function PUT(request: Request) {
   const live = (profiles ?? []).find((p) => p.role === "provider" && p.status !== "draft" && p.moderation_status === "approved");
   if (changedLook && live?.categories) {
     await notifyAdminsOfPendingReview(v.fullName, `${live.categories.slug}_provider`, live.categories, "provider", { edited: true });
+  }
+  // Name, phone and nationality filled in for the first time: a finished profile, for Meta's ads.
+  if (!before.complete) {
+    await reportMetaEvent("ProfileCompleted", { user: { id: user.id, email: user.email, phone: v.contactPhone, fullName: v.fullName } });
   }
   return NextResponse.json({ basics: await accountBasics(db, user.id) });
 }

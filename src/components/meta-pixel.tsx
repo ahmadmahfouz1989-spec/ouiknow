@@ -3,8 +3,8 @@
 import { useEffect, useSyncExternalStore } from "react";
 import Script from "next/script";
 import { usePathname, useSearchParams } from "next/navigation";
-import { META_EVENTS_COOKIE, META_PIXEL_ID, STANDARD_META_EVENTS, type BrowserMetaEvent, type MetaParams, type QueuedMetaEvent } from "@/lib/meta-events";
-import { isNativeApp } from "@/lib/native-app";
+import { APP_META_EVENTS, META_EVENTS_COOKIE, META_PIXEL_ID, STANDARD_META_EVENTS, type BrowserMetaEvent, type MetaParams, type QueuedMetaEvent } from "@/lib/meta-events";
+import { isNativeApp, nativeMetaEvents } from "@/lib/native-app";
 import { APP_USER_AGENT_MARKER } from "@/lib/app-user-agent";
 
 // Meta (Facebook) Pixel, for measuring ads. Every event is also sent from
@@ -100,21 +100,38 @@ function trackMetaEvent(name: BrowserMetaEvent, params?: MetaParams) {
   return whenPixelReady(() => pixelSend(name, params, eventId));
 }
 
-// Events the server reported (see META_EVENTS_COOKIE), sent by the Pixel
-// once it's loaded.
-function sendQueuedEvents() {
-  if (!window.fbq) return;
+// Events the server reported (see META_EVENTS_COOKIE), taken once.
+function takeQueuedEvents(): QueuedMetaEvent[] {
   const raw = document.cookie
     .split("; ")
     .find((c) => c.startsWith(`${META_EVENTS_COOKIE}=`))
     ?.slice(META_EVENTS_COOKIE.length + 1);
-  if (!raw) return;
+  if (!raw) return [];
   document.cookie = `${META_EVENTS_COOKIE}=; Max-Age=0; path=/`;
   try {
-    const queued = JSON.parse(atob(raw.replace(/-/g, "+").replace(/_/g, "/"))) as QueuedMetaEvent[];
-    for (const e of queued) pixelSend(e.n, e.p, e.id);
+    return JSON.parse(atob(raw.replace(/-/g, "+").replace(/_/g, "/"))) as QueuedMetaEvent[];
   } catch {
-    // a cookie from an older format -- drop it
+    return []; // a cookie from an older format -- drop it
+  }
+}
+
+// ...sent by the Pixel once it's loaded,
+function sendQueuedEvents() {
+  if (!window.fbq) return;
+  for (const e of takeQueuedEvents()) pixelSend(e.n, e.p, e.id);
+}
+
+// ...or, in the app, logged through Meta's SDK (app builds from 1.7; older
+// ones leave the cookie to expire). A sign-up's method goes under the
+// SDK's own parameter name.
+function logQueuedInApp() {
+  const sdk = nativeMetaEvents();
+  if (!sdk) return;
+  for (const e of takeQueuedEvents()) {
+    const name = APP_META_EVENTS[e.n];
+    if (!name) continue;
+    const method = e.n === "CompleteRegistration" && typeof e.p?.content_name === "string" ? e.p.content_name : null;
+    void sdk.log({ name, params: method ? { fb_registration_method: method } : {} }).catch(() => {});
   }
 }
 
@@ -172,6 +189,13 @@ export default function MetaPixel() {
       stop();
       clearInterval(timer);
     };
+  }, [pathname, app]);
+
+  useEffect(() => {
+    if (!ENABLED || !app) return;
+    logQueuedInApp();
+    const timer = setInterval(logQueuedInApp, 3000);
+    return () => clearInterval(timer);
   }, [pathname, app]);
 
   if (!ENABLED || app) return null;

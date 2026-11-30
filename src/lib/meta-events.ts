@@ -25,6 +25,18 @@ export const STANDARD_META_EVENTS = new Set([
   "AddToWishlist",
 ]);
 
+/**
+ * Events the iOS/Android apps log through Meta's SDK (plugins/meta-events
+ * in mobile/), under the SDK's own names where it has one. Installs and
+ * launches the SDK logs by itself. For requests from the apps the server
+ * sends nothing to the Conversions API: it only leaves these in
+ * META_EVENTS_COOKIE for the app to pass on (see MetaPixel).
+ */
+export const APP_META_EVENTS: Record<string, string> = {
+  CompleteRegistration: "fb_mobile_complete_registration",
+  ProfileCompleted: "ProfileCompleted",
+};
+
 /** What the browser may report through /api/meta/event -- everything else happens on the server. */
 export const BROWSER_META_EVENTS = ["PageView", "ViewContent", "Search"] as const;
 export type BrowserMetaEvent = (typeof BROWSER_META_EVENTS)[number];

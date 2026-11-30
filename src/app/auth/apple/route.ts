@@ -3,6 +3,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { routing } from "@/i18n/routing";
 import { safeReturnPath } from "@/lib/return-path";
+import { reportMetaEvent } from "@/lib/meta-capi";
+
+const NEW_ACCOUNT_WINDOW_MS = 10 * 60 * 1000;
 
 /**
  * Native Sign in with Apple in the iPhone app (AppleAuthButton). The app
@@ -35,6 +38,10 @@ export async function POST(request: Request) {
       .from("users")
       .update({ email_verified_at: new Date().toISOString() })
       .eq("id", data.user.id);
+  }
+
+  if (Date.now() - Date.parse(data.user.created_at) < NEW_ACCOUNT_WINDOW_MS) {
+    await reportMetaEvent("CompleteRegistration", { user: { id: data.user.id, email: data.user.email }, params: { content_name: "apple" } });
   }
 
   const locale = (routing.locales as readonly string[]).includes(body?.locale) ? body.locale : routing.defaultLocale;

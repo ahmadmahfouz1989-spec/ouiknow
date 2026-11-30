@@ -41,8 +41,8 @@ export const TERMS: Record<"en" | "ar", LegalDoc> = {
         body: "In the event of any legal dispute or fraudulent activity, the platform's obligation is strictly limited to cooperating with official judicial and security authorities by providing available data (such as registration logs or reports) in accordance with applicable laws, without assuming any liability for compensation on behalf of the wrongdoer.",
       },
       {
-        heading: "6. Advertising and Analytics (Meta Pixel)",
-        body: "The platform uses the Meta Pixel, a tool provided by Meta Platforms (Facebook and Instagram), to measure how visitors use the website and how effective our advertising is. When you visit the website, the Meta Pixel may collect technical information such as the pages you view, the actions you take (for example, creating an account), your browser and device type, and your IP address, and send it to Meta. Our server also reports the same actions to Meta (such as creating an account, posting a request, saving a profile or sending someone a first message), with your email address and phone number in scrambled (hashed) form, so Meta can match them to its users without receiving them readable. Meta may combine this with information it already holds, under its own privacy policy, to show you relevant ads. The platform does not send your messages or the contents of your profile to Meta. You can limit the use of this information for ads through your Facebook or Instagram ad settings, or by blocking third-party cookies in your browser.",
+        heading: "6. Advertising and Analytics (Meta Pixel and Meta SDK)",
+        body: "The platform uses the Meta Pixel, a tool provided by Meta Platforms (Facebook and Instagram), to measure how visitors use the website and how effective our advertising is. When you visit the website, the Meta Pixel may collect technical information such as the pages you view, the actions you take (for example, creating an account), your browser and device type, and your IP address, and send it to Meta. Our server also reports the same actions to Meta (such as creating an account, posting a request, saving a profile or sending someone a first message), with your email address and phone number in scrambled (hashed) form, so Meta can match them to its users without receiving them readable. The ouiKnow iPhone and Android apps use Meta's SDK in the same way: it tells Meta when the app is installed and opened, when you create an account and when you complete your profile, together with technical details of your device. On iPhone it does not use your device's advertising identifier. Meta may combine this with information it already holds, under its own privacy policy, to show you relevant ads. The platform does not send your messages or the contents of your profile to Meta. You can limit the use of this information for ads through your Facebook or Instagram ad settings, or by blocking third-party cookies in your browser.",
       },
       {
         heading: "7. Content and Conduct",
@@ -81,8 +81,8 @@ export const TERMS: Record<"en" | "ar", LegalDoc> = {
         body: "في حال وجود أي نزاع قانوني أو نشاط احتيالي، يقتصر التزام المنصة حصراً على التعاون مع السلطات القضائية والأمنية الرسمية من خلال تزويدها بالبيانات المتاحة (مثل سجلّات التسجيل أو البلاغات) وفقاً للقوانين المرعية الإجراء، دون تحمّل أي مسؤولية عن التعويض نيابةً عن المتسبّب بالضرر.",
       },
       {
-        heading: "٦. الإعلانات والتحليلات (Meta Pixel)",
-        body: "تستخدم المنصة أداة Meta Pixel المقدَّمة من شركة Meta Platforms (فيسبوك وإنستغرام) لقياس كيفية استخدام الزوار للموقع ومدى فعالية إعلاناتنا. عند زيارتك للموقع، قد تجمع أداة Meta Pixel معلومات تقنية مثل الصفحات التي تتصفّحها والإجراءات التي تقوم بها (كإنشاء حساب) ونوع المتصفح والجهاز وعنوان IP الخاص بك، وترسلها إلى Meta. كما يُبلغ خادمنا Meta بالإجراءات نفسها (كإنشاء حساب أو نشر طلب أو حفظ ملف أو إرسال أول رسالة إلى شخص)، مع بريدك الإلكتروني ورقم هاتفك بشكل مشفَّر (hashed)، لتتمكّن Meta من مطابقتها مع مستخدميها من دون أن تتلقّاها بشكل مقروء. وقد تربط Meta هذه المعلومات بمعلومات أخرى لديها، وفقاً لسياسة الخصوصية الخاصة بها، لعرض إعلانات مناسبة لك. لا ترسل المنصة رسائلك أو محتوى ملفك الشخصي إلى Meta. يمكنك الحدّ من استخدام هذه المعلومات في الإعلانات من خلال إعدادات الإعلانات في حسابك على فيسبوك أو إنستغرام، أو بحظر ملفات تعريف الارتباط الخاصة بالأطراف الثالثة في متصفحك.",
+        heading: "٦. الإعلانات والتحليلات (Meta Pixel وMeta SDK)",
+        body: "تستخدم المنصة أداة Meta Pixel المقدَّمة من شركة Meta Platforms (فيسبوك وإنستغرام) لقياس كيفية استخدام الزوار للموقع ومدى فعالية إعلاناتنا. عند زيارتك للموقع، قد تجمع أداة Meta Pixel معلومات تقنية مثل الصفحات التي تتصفّحها والإجراءات التي تقوم بها (كإنشاء حساب) ونوع المتصفح والجهاز وعنوان IP الخاص بك، وترسلها إلى Meta. كما يُبلغ خادمنا Meta بالإجراءات نفسها (كإنشاء حساب أو نشر طلب أو حفظ ملف أو إرسال أول رسالة إلى شخص)، مع بريدك الإلكتروني ورقم هاتفك بشكل مشفَّر (hashed)، لتتمكّن Meta من مطابقتها مع مستخدميها من دون أن تتلقّاها بشكل مقروء. ويستخدم تطبيقا ouiKnow على iPhone وAndroid أداة Meta SDK بالطريقة نفسها: فهي تُبلغ Meta عند تثبيت التطبيق وفتحه، وعند إنشاء حسابك وإكمال ملفك الشخصي، مع معلومات تقنية عن جهازك. على iPhone لا تستخدم المعرّف الإعلاني لجهازك. وقد تربط Meta هذه المعلومات بمعلومات أخرى لديها، وفقاً لسياسة الخصوصية الخاصة بها، لعرض إعلانات مناسبة لك. لا ترسل المنصة رسائلك أو محتوى ملفك الشخصي إلى Meta. يمكنك الحدّ من استخدام هذه المعلومات في الإعلانات من خلال إعدادات الإعلانات في حسابك على فيسبوك أو إنستغرام، أو بحظر ملفات تعريف الارتباط الخاصة بالأطراف الثالثة في متصفحك.",
       },
       {
         heading: "٧. المحتوى والسلوك",
@@ -94,7 +94,7 @@ export const TERMS: Record<"en" | "ar", LegalDoc> = {
 
 // What ouiKnow collects, who sees it and who processes it -- linked from
 // the App Store listing, Settings and the Terms. Keep in step with what
-// the app actually does (e.g. src/lib/login-log.ts, components/meta-pixel.tsx).
+// the app actually does (e.g. src/lib/login-log.ts, components/meta-pixel.tsx, mobile/plugins/meta-events).
 export const PRIVACY: Record<"en" | "ar", LegalDoc> = {
   en: {
     title: "Privacy Policy",
@@ -120,7 +120,7 @@ export const PRIVACY: Record<"en" | "ar", LegalDoc> = {
       },
       {
         heading: "5. Who processes it for us",
-        body: "Supabase (database, sign-in and file storage), Railway (hosting), Resend (emails), Apple and Google (sign-in and push notifications), ipapi.co (approximate location of a sign-in), and, on the website, Meta (the Pixel). They handle data only to provide their service to ouiKnow.",
+        body: "Supabase (database, sign-in and file storage), Railway (hosting), Resend (emails), Apple and Google (sign-in and push notifications), ipapi.co (approximate location of a sign-in), and Meta (the Pixel on the website and its SDK in the apps). They handle data only to provide their service to ouiKnow.",
       },
       {
         heading: "6. Keeping and deleting it",
@@ -156,7 +156,7 @@ export const PRIVACY: Record<"en" | "ar", LegalDoc> = {
       },
       {
         heading: "٥. من يعالجها لصالحنا",
-        body: "Supabase (قاعدة البيانات وتسجيل الدخول وتخزين الملفات) وRailway (الاستضافة) وResend (البريد الإلكتروني) وApple وGoogle (تسجيل الدخول والإشعارات) وipapi.co (الموقع التقريبي لتسجيل الدخول)، وعلى الموقع فقط Meta (أداة Pixel). تعالج هذه الجهات البيانات فقط لتقديم خدمتها لـ ouiKnow.",
+        body: "Supabase (قاعدة البيانات وتسجيل الدخول وتخزين الملفات) وRailway (الاستضافة) وResend (البريد الإلكتروني) وApple وGoogle (تسجيل الدخول والإشعارات) وipapi.co (الموقع التقريبي لتسجيل الدخول)، وMeta (أداة Pixel على الموقع وأداة SDK في التطبيقات). تعالج هذه الجهات البيانات فقط لتقديم خدمتها لـ ouiKnow.",
       },
       {
         heading: "٦. الاحتفاظ والحذف",
