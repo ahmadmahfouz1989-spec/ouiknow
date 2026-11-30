@@ -42,6 +42,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const response = handleI18nRouting(request);
+  // No language in the address ("/" when the app opens, a bare link): go to
+  // the remembered one first. Deciding sign-in or Home here would have
+  // assumed English.
+  if (response.headers.get("location")) return response;
   return updateSession(request, response);
 }
 
