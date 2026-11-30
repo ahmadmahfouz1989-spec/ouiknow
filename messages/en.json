@@ -2485,6 +2485,7 @@
     "title": "Activity",
     "subtitle": "Your orders, repair quotes and requests.",
     "newOrder": "Delivery or errand",
+    "newOrderButton": "New order",
     "myOrders": "My orders",
     "incoming": "Requests for me",
     "noIncoming": "No requests right now. New orders near you will show up here.",

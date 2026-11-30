@@ -148,7 +148,7 @@ export default function OrdersClient({ initialTab }: { initialTab: "seeker" | "p
               {t("newQuote")}
             </Link>
             <Link href="/orders/new" className={ui.buttonPrimary}>
-              {t("newOrder")}
+              {t("newOrderButton")}
             </Link>
           </div>
         )}
