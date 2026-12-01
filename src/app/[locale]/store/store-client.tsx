@@ -29,9 +29,9 @@ export default function StoreClient({ catalog }: { catalog: Catalog }) {
           <p className="mt-1 text-xs text-muted">
             {t("cashOnDelivery")} ·{" "}
             {catalog.freeDeliveryOverUsd !== null
-              ? t("deliveryFreeOver", { fee: usd(catalog.deliveryFeeUsd, locale), over: usd(catalog.freeDeliveryOverUsd, locale) })
+              ? t("deliveryFreeOver", { fee: usd(catalog.deliveryFeeUsd), over: usd(catalog.freeDeliveryOverUsd) })
               : catalog.deliveryFeeUsd > 0
-                ? t("deliveryFee", { fee: usd(catalog.deliveryFeeUsd, locale) })
+                ? t("deliveryFee", { fee: usd(catalog.deliveryFeeUsd) })
                 : t("deliveryFree")}
           </p>
         </div>
@@ -88,8 +88,8 @@ function ProductTile({ p, open }: { p: CatalogProduct; open: boolean }) {
           {name}
         </Link>
         <p className="text-sm">
-          <span className="font-bold text-ink">{usd(p.priceUsd, locale)}</span>
-          {p.compareAtUsd && <span className="ms-1.5 text-xs text-muted line-through">{usd(p.compareAtUsd, locale)}</span>}
+          <span className="font-bold text-ink">{usd(p.priceUsd)}</span>
+          {p.compareAtUsd && <span className="ms-1.5 text-xs text-muted line-through">{usd(p.compareAtUsd)}</span>}
         </p>
         <button
           type="button"

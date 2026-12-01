@@ -125,7 +125,7 @@ function Orders({ orders, reload }: { orders: Order[]; reload: () => void }) {
           <article key={o.id} className={ui.card + ` flex flex-col gap-2 p-4 ${focus === o.id ? "ring-2 ring-primary" : ""}`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="font-semibold">
-                {tStore("orderNumber", { number: o.number })} · {usd(Number(o.total_usd), locale)}
+                {tStore("orderNumber", { number: o.number })} · {usd(Number(o.total_usd))}
               </h3>
               <span className="text-xs text-muted">
                 {format.dateTime(new Date(o.created_at), { dateStyle: "medium", timeStyle: "short" })} · {tStore(`status_${o.status}`)}
@@ -222,7 +222,7 @@ function Products({ data, reload }: { data: Data; reload: () => void }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{locale === "ar" ? p.name_ar : p.name_en}</p>
               <p className="text-xs text-muted">
-                {usd(Number(p.price_usd), locale)} · {p.stock === null ? t("stockUnlimited") : t("stockLeft", { count: p.stock })} · {t(`status_${p.status}`)}
+                {usd(Number(p.price_usd))} · {p.stock === null ? t("stockUnlimited") : t("stockLeft", { count: p.stock })} · {t(`status_${p.status}`)}
               </p>
             </div>
             <button type="button" onClick={() => setEditing({ ...p, price_usd: Number(p.price_usd), compare_at_usd: p.compare_at_usd === null ? null : Number(p.compare_at_usd) })} className={ui.buttonSecondary + small}>

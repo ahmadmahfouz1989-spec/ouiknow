@@ -1506,7 +1506,9 @@
     "orders": "الطلبات",
     "ordersHint": "توصيل ومشاوير وتصليحات",
     "store": "متجر ouiKnow",
-    "storeHint": "منتجات بتوصل لباب بيتك"
+    "storeHint": "منتجات بتوصل لباب بيتك",
+    "explore": "استكشف",
+    "exploreHint": "شغل ومشاريع وبوستات"
   },
   "Requests": {
     "title": "منشوراتي",
@@ -1555,7 +1557,9 @@
     "strengthTitle": "صفحتك بـ{service} مكتملة {percent}٪",
     "strengthNext": "الخطوة الجاية: {tip}. الصفحات الكاملة بتجيها رسائل أكتر.",
     "storeTitle": "متجر ouiKnow",
-    "storeBody": "منتجات منقّيناها، بتوصل لباب بيتك. الدفع كاش عند التسليم."
+    "storeBody": "منتجات منقّيناها، بتوصل لباب بيتك. الدفع كاش عند التسليم.",
+    "allServices": "كل الخدمات",
+    "allServicesNote": "شوف الـ {count}"
   },
   "ErrandServices": {
     "delivery": "توصيل واستلام أغراض",

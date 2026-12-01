@@ -19,4 +19,9 @@ describe("account types", () => {
     expect(withPresetType(empty, "organization", ["individual", "team", "company"]).providerType).toBe("");
     expect(withPresetType({ providerType: "individual" }, "company", ["individual", "company"]).providerType).toBe("individual");
   });
+
+  it("starts a business with an empty name, not the person's", () => {
+    expect(withPresetType({ providerType: "", fullName: "Rami Haddad" }, "company", ["individual", "company"])).toEqual({ providerType: "company", fullName: "" });
+    expect(withPresetType({ providerType: "", fullName: "Rami Haddad" }, "individual", ["individual", "company"])).toEqual({ providerType: "individual", fullName: "Rami Haddad" });
+  });
 });

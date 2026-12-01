@@ -69,6 +69,8 @@ async function weakestProfile(
  * ouiKnow is safe to use, and a way in for each side. The latest posts
  * follow.
  */
+const HOME_TILES = 8;
+
 export default async function Discover() {
   const t = await getTranslations("Discover");
   // ouiKnow Store: shown once it's open and has something to sell.
@@ -178,7 +180,12 @@ export default async function Discover() {
             <ChevronIcon className="h-4 w-4" />
           </Link>
         </div>
-        <CategoryTiles categories={live} locale={locale} />
+        {/* Eight, then the full list: with every service here, Explore (the posts below) sank out of sight. */}
+        <CategoryTiles
+          categories={live.length > HOME_TILES + 1 ? live.slice(0, HOME_TILES) : live}
+          locale={locale}
+          more={live.length > HOME_TILES + 1 ? { title: t("allServices"), note: t("allServicesNote", { count: live.length }) } : undefined}
+        />
       </section>
 
       {/* One quiet line of reassurance, not a block to read. */}

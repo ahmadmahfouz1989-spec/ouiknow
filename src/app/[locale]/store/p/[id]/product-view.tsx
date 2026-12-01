@@ -42,8 +42,8 @@ export default function ProductView({ product: p, open }: { product: CatalogProd
           {name}
         </h1>
         <p className="text-lg">
-          <span className="font-bold">{usd(p.priceUsd, locale)}</span>
-          {p.compareAtUsd && <span className="ms-2 text-sm text-muted line-through">{usd(p.compareAtUsd, locale)}</span>}
+          <span className="font-bold">{usd(p.priceUsd)}</span>
+          {p.compareAtUsd && <span className="ms-2 text-sm text-muted line-through">{usd(p.compareAtUsd)}</span>}
         </p>
         {soldOut ? (
           <p className="text-sm font-semibold text-danger">{t("soldOut")}</p>

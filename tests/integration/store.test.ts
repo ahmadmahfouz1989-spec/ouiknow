@@ -93,6 +93,8 @@ describe("store", () => {
     const { data: stored } = await admin.from("store_orders").select("status, errand_order_id").eq("id", placed.order.id).single();
     expect(stored).toEqual({ status: "dispatched", errand_order_id: sent.errandOrderId });
     expect(storeOrderStatus({ status: "dispatched" }, "completed")).toBe("delivered");
+    // The name typed at checkout doesn't rename the account.
+    expect((await admin.from("users").select("full_name").eq("id", customer.id).single()).data?.full_name).toBe("Store Customer");
     expect(storeOrderStatus({ status: "dispatched" }, "on_the_way")).toBe("dispatched");
   });
 

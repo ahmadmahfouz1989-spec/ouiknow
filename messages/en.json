@@ -1506,7 +1506,9 @@
     "orders": "Orders",
     "ordersHint": "Deliveries, errands and repair jobs",
     "store": "ouiKnow Store",
-    "storeHint": "Products delivered to your door"
+    "storeHint": "Products delivered to your door",
+    "explore": "Explore",
+    "exploreHint": "Work, projects and posts"
   },
   "Requests": {
     "title": "My posts",
@@ -1555,7 +1557,9 @@
     "strengthTitle": "Your {service} profile is {percent}% complete",
     "strengthNext": "Next: {tip}. Complete profiles get more messages.",
     "storeTitle": "ouiKnow Store",
-    "storeBody": "Products we picked, delivered to your door. Cash on delivery."
+    "storeBody": "Products we picked, delivered to your door. Cash on delivery.",
+    "allServices": "All services",
+    "allServicesNote": "See all {count}"
   },
   "ErrandServices": {
     "delivery": "Delivery & Pickup",

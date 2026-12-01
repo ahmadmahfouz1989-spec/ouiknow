@@ -40,7 +40,7 @@ export default async function StoreOrdersPage({ params }: { params: Promise<{ lo
                   <span className="block text-xs text-muted">{format.dateTime(new Date(o.created_at), { dateStyle: "medium" })}</span>
                 </span>
                 <span className="text-end">
-                  <span className="block text-sm font-semibold">{usd(Number(o.total_usd), locale)}</span>
+                  <span className="block text-sm font-semibold">{usd(Number(o.total_usd))}</span>
                   <span className="block text-xs text-muted">{t(`status_${storeOrderStatus(o, o.errand_orders?.status ?? null)}`)}</span>
                 </span>
               </Link>

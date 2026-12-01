@@ -101,7 +101,7 @@ export default function CartClient({ catalog, signedIn, name: initialName, phone
                   <p className="truncate text-sm font-semibold" dir="auto">
                     {ar ? p!.nameAr : p!.nameEn}
                   </p>
-                  <p className="text-sm text-muted">{usd(p!.priceUsd, locale)}</p>
+                  <p className="text-sm text-muted">{usd(p!.priceUsd)}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button type="button" onClick={() => cart.setQuantity(p!.id, quantity - 1)} className="grid size-8 place-items-center rounded-full border border-border" aria-label={t("less")}>
@@ -118,11 +118,11 @@ export default function CartClient({ catalog, signedIn, name: initialName, phone
 
           <dl className={ui.card + " grid grid-cols-[1fr_auto] gap-y-1.5 p-4 text-sm"}>
             <dt className="text-muted">{t("items")}</dt>
-            <dd className="tabular-nums">{usd(itemsTotal, locale)}</dd>
+            <dd className="tabular-nums">{usd(itemsTotal)}</dd>
             <dt className="text-muted">{t("delivery")}</dt>
-            <dd className="tabular-nums">{fee === 0 ? t("free") : usd(fee, locale)}</dd>
+            <dd className="tabular-nums">{fee === 0 ? t("free") : usd(fee)}</dd>
             <dt className="font-semibold">{t("total")}</dt>
-            <dd className="font-bold tabular-nums">{usd(total, locale)}</dd>
+            <dd className="font-bold tabular-nums">{usd(total)}</dd>
             <dd className="col-span-2 text-xs text-muted">{t("cashOnDelivery")}</dd>
           </dl>
 
@@ -158,7 +158,7 @@ export default function CartClient({ catalog, signedIn, name: initialName, phone
               <textarea dir="auto" rows={2} maxLength={500} className={ui.input} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("notePlaceholder")} />
               {error && <p className="text-sm text-danger">{error}</p>}
               <button type="button" disabled={placing || !catalog.open} onClick={place} className={ui.buttonPrimary}>
-                {placing ? t("placing") : t("placeOrder", { total: usd(total, locale) })}
+                {placing ? t("placing") : t("placeOrder", { total: usd(total) })}
               </button>
               <p className="text-xs text-muted">{t("phoneHint")}</p>
             </section>

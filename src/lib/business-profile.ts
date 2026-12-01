@@ -8,9 +8,14 @@ export function isBusinessType(providerType: unknown): boolean {
   return (BUSINESS_PROVIDER_TYPES as readonly string[]).includes(String(providerType ?? ""));
 }
 
-/** A new profile starts as the account type picked on the welcome screen, when the category has it. */
-export function withPresetType<S extends { providerType: string }>(state: S, preset: string | undefined, allowed: readonly string[]): S {
-  return !state.providerType && preset && allowed.includes(preset) ? { ...state, providerType: preset } : state;
+/**
+ * A new profile starts as the account type picked on the welcome screen,
+ * when the category has it. A business starts with its own name to type,
+ * not the person's (same as picking it in the form).
+ */
+export function withPresetType<S extends { providerType: string; fullName?: string }>(state: S, preset: string | undefined, allowed: readonly string[]): S {
+  if (state.providerType || !preset || !allowed.includes(preset)) return state;
+  return { ...state, providerType: preset, ...(isBusinessType(preset) && "fullName" in state ? { fullName: "" } : {}) };
 }
 
 /** That account type, in a category's own words: a company is a salon in beauty, a garage or company for cars. */

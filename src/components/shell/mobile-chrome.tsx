@@ -355,6 +355,11 @@ export function MobileHeader({
             <RowText title={tm("myRequests")} hint={tm("myRequestsHint")} />
             {chevron}
           </Link>
+          <Link href="/feed#explore" onClick={close} className={MENU_ROW}>
+            <RowIcon tone="primary"><CameraIcon className="h-[22px] w-[22px]" /></RowIcon>
+            <RowText title={tm("explore")} hint={tm("exploreHint")} />
+            {chevron}
+          </Link>
           <Link href="/store" onClick={close} className={MENU_ROW}>
             <RowIcon tone="accent"><BagIcon className="h-[22px] w-[22px]" /></RowIcon>
             <RowText title={tm("store")} hint={tm("storeHint")} />

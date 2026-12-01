@@ -442,7 +442,7 @@ export default function FeedClient({
         {intro}
         {!adminMode &&
           (intro ? (
-            <div>
+            <div id="explore" className="scroll-mt-20">
               <h2 className="font-display text-xl font-bold">{t("exploreTitle")}</h2>
               <p className="text-sm text-muted mt-1">{t("exploreSubtitle")}</p>
             </div>

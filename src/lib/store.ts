@@ -136,6 +136,10 @@ export async function dispatchStoreOrder(db: Db, order: StoreOrder, admin: Order
   const list = (items ?? []).map((i) => `${i.quantity} × ${i.name_en}`).join(", ");
   const description = `ouiKnow Store order #${order.number}: ${list}. Collect $${Number(order.total_usd).toFixed(2)} in cash.`.slice(0, 1000);
 
+  // The request goes under the account's own name: a name typed at
+  // checkout would otherwise become the account's (and every profile's).
+  // Only an account with no name at all borrows it.
+  const { data: account } = await db.from("users").select("full_name").eq("id", order.user_id).single();
   const profile = await ensureErrandRequestProfile(db, order.user_id, {
     service: "delivery",
     description,
@@ -143,7 +147,7 @@ export async function dispatchStoreOrder(db: Db, order: StoreOrder, admin: Order
     pickupAreaId: settings.pickup_area_id,
     pickupDetail: "ouiKnow Store",
     timing: "asap",
-    fullName: order.contact_name,
+    ...(account?.full_name?.trim() ? {} : { fullName: order.contact_name }),
   });
   if (!profile.ok) return { ok: false, code: profile.code };
 

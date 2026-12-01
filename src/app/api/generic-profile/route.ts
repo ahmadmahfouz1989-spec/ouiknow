@@ -288,7 +288,9 @@ async function upsertGenericProfile(request: Request, mode: "create" | "update")
     await removeProfilePhotoIfUnused(db, previousPhotoUrl, user.id);
   }
 
-  await supabase.from("users").update({ contact_phone: contactPhone ?? null }).eq("id", user.id);
+  // The account's phone (asked once, in About you): changed only when a
+  // form sends one, never wiped by a form that doesn't ask for it.
+  if (contactPhone) await supabase.from("users").update({ contact_phone: contactPhone }).eq("id", user.id);
   // A company or organization: its page gathers this service (lib/businesses.ts).
   if (role === "provider") {
     await syncProfileBusiness(db, { id: data.id, user_id: user.id, full_name: data.full_name, attributes: data.attributes, profile_photo_url: profilePhotoUrl ?? previousPhotoUrl ?? null }).catch((e) =>

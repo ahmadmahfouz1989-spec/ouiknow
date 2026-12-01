@@ -73,16 +73,16 @@ export default async function StoreOrderPage({ params, searchParams }: { params:
               <span dir="auto">
                 {i.quantity} × {ar ? i.name_ar : i.name_en}
               </span>
-              <span className="tabular-nums">{usd(Number(i.unit_price_usd) * i.quantity, locale)}</span>
+              <span className="tabular-nums">{usd(Number(i.unit_price_usd) * i.quantity)}</span>
             </li>
           ))}
           <li className="flex justify-between p-3 text-sm text-muted">
             <span>{t("delivery")}</span>
-            <span className="tabular-nums">{Number(o.delivery_fee_usd) === 0 ? t("free") : usd(Number(o.delivery_fee_usd), locale)}</span>
+            <span className="tabular-nums">{Number(o.delivery_fee_usd) === 0 ? t("free") : usd(Number(o.delivery_fee_usd))}</span>
           </li>
           <li className="flex justify-between p-3 font-semibold">
             <span>{t("totalCash")}</span>
-            <span className="tabular-nums">{usd(Number(o.total_usd), locale)}</span>
+            <span className="tabular-nums">{usd(Number(o.total_usd))}</span>
           </li>
         </ul>
 
