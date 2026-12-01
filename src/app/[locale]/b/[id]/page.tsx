@@ -83,7 +83,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <GlobeIcon className="size-4 text-muted" />
                 {links.map((l) => (
-                  <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-accent hover:underline">
+                  <a key={l.href} href={l.href} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-primary hover:underline">
                     {l.text}
                   </a>
                 ))}
@@ -115,7 +115,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
                 <Link href={`/u/${s.profileId}`} className={ui.card + " flex flex-col gap-2 p-4 transition-colors hover:bg-surface-raised"}>
                   <span className="flex items-center justify-between gap-2">
                     <span className="font-semibold text-ink">{ar ? s.category.name_ar : s.category.name_en}</span>
-                    <span className="text-sm font-medium text-accent">{t("contact")}</span>
+                    <span className="text-sm font-medium text-primary">{t("contact")}</span>
                   </span>
                   {s.codes.length > 0 && (
                     <span className="flex flex-wrap gap-1.5">
@@ -132,7 +132,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
             ))}
           </ul>
           {own && (
-            <Link href="/categories" className="self-start text-sm font-medium text-accent hover:underline">
+            <Link href="/categories" className="self-start text-sm font-medium text-primary hover:underline">
               {t("addService")}
             </Link>
           )}

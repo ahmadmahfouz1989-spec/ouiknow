@@ -74,11 +74,14 @@ export function profileStrength(input: {
   const about = [a.shortIntro, a.jobDescription, a.familyDescription].some((v) => typeof v === "string" && v.trim() !== "");
   const availability = a.availability as { days?: unknown } | undefined;
   const days = Array.isArray(availability?.days) ? availability.days : Array.isArray(a.neededDays) ? a.neededDays : [];
+  // The standard categories (legal, engineering, ...) don't ask for working
+  // days: their profiles aren't held back for something they can't add.
+  const standard = Array.isArray(a.subcategories);
   const checks: [StrengthItem, boolean][] = [
     ["photo", !!input.photoUrl],
     ["headline", !!input.headline?.trim()],
     ["about", about],
-    ["availability", days.length > 0],
+    ...(standard ? [] : [["availability", days.length > 0] as [StrengthItem, boolean]]),
   ];
   if (input.role === "provider") checks.push(["work", input.hasWork]);
   const done = checks.filter(([, ok]) => ok).length;

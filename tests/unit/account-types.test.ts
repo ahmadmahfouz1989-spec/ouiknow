@@ -25,3 +25,11 @@ describe("account types", () => {
     expect(withPresetType({ providerType: "", fullName: "Rami Haddad" }, "individual", ["individual", "company"])).toEqual({ providerType: "individual", fullName: "Rami Haddad" });
   });
 });
+
+import { profileStrength } from "@/lib/profile-growth";
+describe("profile strength in the standard categories", () => {
+  it("doesn't ask for working days the form never asks", () => {
+    const full = profileStrength({ role: "provider", photoUrl: "x", headline: "Tax lawyer", attributes: { subcategories: ["lawyer"], shortIntro: "15 years" }, hasWork: true });
+    expect(full).toEqual({ percent: 100, missing: [] });
+  });
+});

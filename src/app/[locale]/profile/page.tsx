@@ -213,7 +213,7 @@ async function YourBusinesses({ userId }: { userId: string }) {
     <div className={ui.card + " p-5 mb-5 flex flex-col gap-2"}>
       <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("yourPages")}</p>
       {data.map((b) => (
-        <Link key={b.id} href={businessHref(b.id)} className="flex items-center gap-3 rounded-xl py-1.5 hover:text-accent">
+        <Link key={b.id} href={businessHref(b.id)} className="flex items-center gap-3 rounded-xl py-1.5 hover:text-primary">
           <BuildingIcon className="size-5 shrink-0 text-muted" />
           <span className="min-w-0 flex-1 font-medium" dir="auto">{b.name}</span>
           <span className="text-xs text-muted">{t(b.kind === "organization" ? "organization" : "company")}</span>

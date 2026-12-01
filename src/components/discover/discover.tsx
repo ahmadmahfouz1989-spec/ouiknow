@@ -202,7 +202,8 @@ export default async function Discover() {
         <Link href={`/u/${strength.profileId}`} className={ui.card + " flex flex-col gap-2 p-4 transition hover:border-border-strong"}>
           <span className="flex items-center justify-between gap-3">
             <span className="font-display text-sm font-bold text-ink">
-              {t("strengthTitle", { service: categoryName(live.find((c) => c.id === strength.categoryId) ?? live[0]!, locale), percent: strength.strength.percent })}
+              {/* A brand-new profile is invited to finish, not told it's at 0%. */}
+              {t(strength.strength.percent < 25 ? "strengthStart" : "strengthTitle", { service: categoryName(live.find((c) => c.id === strength.categoryId) ?? live[0]!, locale), percent: strength.strength.percent })}
             </span>
             <ChevronIcon className="h-5 w-5 shrink-0 text-muted" />
           </span>

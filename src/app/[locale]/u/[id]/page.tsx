@@ -451,7 +451,7 @@ async function BusinessLink({ profileId }: { profileId: string }) {
       <span className="min-w-0 flex-1 text-sm">
         {t(b.kind === "organization" ? "partOfOrganization" : "partOfCompany")} <span className="font-semibold text-ink" dir="auto">{b.name}</span>
       </span>
-      <span className="text-sm font-medium text-accent">{t("viewPage")}</span>
+      <span className="text-sm font-medium text-primary">{t("viewPage")}</span>
     </Link>
   );
 }

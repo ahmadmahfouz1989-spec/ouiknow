@@ -31,7 +31,7 @@ export default function SuggestSpecialization({ categorySlug }: { categorySlug: 
   if (state === "sent") return <p className="text-sm text-success">{t("sent")}</p>;
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="self-start text-sm font-medium text-accent underline-offset-2 hover:underline">
+      <button type="button" onClick={() => setOpen(true)} className="self-start text-sm font-medium text-primary underline-offset-2 hover:underline">
         {t("cantFind")}
       </button>
     );

@@ -151,7 +151,7 @@ export default function PostCard({
           </button>
           {/* Explore: straight to the profile, where they message, call or ask for a quote. */}
           {contactHref && (
-            <Link href={contactHref} className="text-sm font-semibold text-accent hover:underline">
+            <Link href={contactHref} className="text-sm font-semibold text-primary hover:underline">
               {t("contact")}
             </Link>
           )}

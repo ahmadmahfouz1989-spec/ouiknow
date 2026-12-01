@@ -1559,7 +1559,8 @@
     "storeTitle": "ouiKnow Store",
     "storeBody": "Products we picked, delivered to your door. Cash on delivery.",
     "allServices": "All services",
-    "allServicesNote": "See all {count}"
+    "allServicesNote": "See all {count}",
+    "strengthStart": "Finish your {service} profile"
   },
   "ErrandServices": {
     "delivery": "Delivery & Pickup",
