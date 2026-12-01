@@ -1,3 +1,4 @@
+import { isStandardCategory } from "@/lib/category-slugs";
 import { hiddenUserIds } from "@/lib/hidden-accounts";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { withPlaceNames } from "@/lib/place-names";
@@ -75,8 +76,8 @@ export async function browseProviders(options: {
       q = q.or(`location_id.eq.${options.region},attributes->serviceAreaIds.cs.["${options.region}"]`);
     }
   }
-  if (options.service && /^[a-z_]{2,30}$/.test(options.service)) {
-    const key = options.slug === "maintenance" ? "trades" : options.slug === "errands" ? "errandServices" : null;
+  if (options.service && /^[a-z][a-z0-9_]{1,39}$/.test(options.service)) {
+    const key = options.slug === "maintenance" ? "trades" : options.slug === "errands" ? "errandServices" : isStandardCategory(options.slug) ? "subcategories" : null;
     // A JSON array in attributes: contains, as JSON (not a Postgres array).
     if (key) q = q.filter(`attributes->${key}`, "cs", JSON.stringify([options.service]));
   }
@@ -140,7 +141,7 @@ export async function browseProviders(options: {
 
   const cards = placed.map((p, i) => {
     const a = (p.attributes ?? {}) as Record<string, unknown>;
-    const services = (options.slug === "maintenance" ? a.trades : options.slug === "errands" ? a.errandServices : []) as unknown;
+    const services = (options.slug === "maintenance" ? a.trades : options.slug === "errands" ? a.errandServices : isStandardCategory(options.slug) ? a.subcategories : []) as unknown;
     const place = Array.isArray(p.locations) ? p.locations[0] : p.locations;
     const intro = typeof a.shortIntro === "string" && a.shortIntro.trim() ? a.shortIntro.trim() : null;
     return {

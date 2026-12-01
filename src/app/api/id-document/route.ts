@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireActiveUser } from "@/lib/session";
+import { CATEGORY_SLUGS } from "@/lib/category-slugs";
 
 const BUCKET = "id-documents";
 const MAX_BYTES = 10 * 1024 * 1024;
 // Required for delivery & errands; optional (an "ID checked" badge) for
 // everyone else who comes into people's homes or meets them.
-const ID_CATEGORIES = ["errands", "nanny", "nursing", "tutoring", "maintenance", "cleaning", "beauty", "car"];
+// A license or syndicate card in the same place for the licensed professions (LICENSED_CATEGORY_SLUGS).
+const ID_CATEGORIES = [...CATEGORY_SLUGS] as string[];
 const TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",

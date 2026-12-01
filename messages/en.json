@@ -36,7 +36,16 @@
     "beauty": "Beauty & Wellness",
     "car": "Car Services",
     "orders": "Orders",
-    "activity": "Activity"
+    "activity": "Activity",
+    "legal": "Legal Services",
+    "engineering": "Engineering & Architecture",
+    "medical": "Medical & Healthcare",
+    "finance": "Business & Finance",
+    "digital": "Digital & IT",
+    "translation": "Translation & Writing",
+    "media": "Photography & Media",
+    "events": "Events & Entertainment",
+    "education": "Education & Training"
   },
   "Install": {
     "title": "Get the ouiKnow app",
@@ -855,7 +864,9 @@
     "undoNotInterested": "Undo",
     "receipt_sent": "Sent",
     "receipt_delivered": "Delivered",
-    "receipt_read": "Read"
+    "receipt_read": "Read",
+    "worksRemotely": "Works online too",
+    "remoteOk": "Can be done online"
   },
   "Featured": {
     "title": "Get Verified",
@@ -1717,7 +1728,10 @@
     "adminView": "View ID document",
     "adminMissing": "No ID uploaded — required for delivery providers.",
     "whyOptional": "Optional. Only the ouiKnow team sees it — never customers. Once checked, your profile shows “ID checked”, which families look for before letting someone into their home.",
-    "requiredToFinish": "One thing left: upload a photo of your ID or driving licence (step 1), then create your profile."
+    "requiredToFinish": "One thing left: upload a photo of your ID or driving licence (step 1), then create your profile.",
+    "licenseTitle": "Your license or syndicate card",
+    "licenseWhy": "Required for lawyers, engineers and doctors. A photo of your bar, order or syndicate card, or your practice license. Only the ouiKnow team sees it, never customers.",
+    "licenseRequired": "Upload a photo of your license or syndicate card."
   },
   "CleaningServices": {
     "home": "Regular home cleaning",
@@ -3323,5 +3337,40 @@
     "sent": "Thanks! We'll review it and let you know.",
     "error": "That didn't send. Try again.",
     "limit": "You have a few suggestions waiting already. We'll get back to you soon."
+  },
+  "StandardOnboarding": {
+    "createTitle": "Create your profile",
+    "editTitle": "Edit your profile",
+    "whoTitle": "Who offers it",
+    "providerType": "You are…",
+    "providerType_individual": "An individual / freelancer",
+    "providerType_company": "A business / company",
+    "providerType_organization": "An organization / institution",
+    "companyName": "Company name",
+    "organizationName": "Organization name",
+    "logoHint": "Your profile photo is used as the logo. Change it in About you.",
+    "licenseLater": "You'll upload your license or syndicate card on the next step.",
+    "whatTitle": "What you offer",
+    "subcategories": "Your specializations",
+    "yearsExperience": "Years of experience",
+    "worksRemotely": "I also work online (calls, video or remote work)",
+    "takesUrgentJobs": "I take urgent requests (today)",
+    "aboutTitle": "About your work",
+    "aboutYou": "About you and your work",
+    "aboutBusiness": "About the business and its services",
+    "aboutPlaceholder": "Your background, what you're best at, the kind of clients and projects you take on.",
+    "rateNotePlaceholder": "e.g. first consultation free",
+    "photosHint": "After saving, add photos of your work (projects, events, designs) from your profile.",
+    "requestTitle": "What do you need?",
+    "requestEditTitle": "Edit your request",
+    "requestSubmit": "Post my request",
+    "needTitle": "What you need",
+    "needWhat": "Pick the service",
+    "jobDescription": "Describe what you need",
+    "jobDescriptionPlaceholder": "A few details help the right people answer: what it's for, size, dates, anything special.",
+    "remoteOk": "It can be done online (no visit needed)",
+    "whereTitle": "Where",
+    "whenTitle": "When and budget",
+    "urgency": "How soon?"
   }
 }

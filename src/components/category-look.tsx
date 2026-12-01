@@ -1,4 +1,22 @@
-import { BabyIcon, BookOpenIcon, CarIcon, CleanHomeIcon, LotusIcon, NurseIcon, ScooterIcon, WrenchIcon } from "@/components/home-icons";
+import {
+  BabyIcon,
+  BookOpenIcon,
+  CameraIcon,
+  CarIcon,
+  ChartIcon,
+  CleanHomeIcon,
+  CodeIcon,
+  CompassIcon,
+  GlobeIcon,
+  GraduationIcon,
+  LotusIcon,
+  NurseIcon,
+  PartyIcon,
+  ScaleIcon,
+  ScooterIcon,
+  StethoscopeIcon,
+  WrenchIcon,
+} from "@/components/home-icons";
 
 // How each service looks wherever services are listed (Home, the services
 // page, the welcome question), and the label set search also matches
@@ -14,5 +32,15 @@ export const LOOK: Record<string, Look> = {
   cleaning: { Icon: CleanHomeIcon, card: "bg-sky-soft/70", circle: "bg-sky-soft text-sky-ink", words: "CleaningServices" },
   car: { Icon: CarIcon, card: "bg-primary-soft/60", circle: "bg-primary-soft text-primary", words: "CarServices" },
   beauty: { Icon: LotusIcon, card: "bg-rose-soft/70", circle: "bg-rose-soft text-rose", words: "BeautyServices" },
+  // Standard categories: their words are their subcategories (Subcategories.<slug>).
+  legal: { Icon: ScaleIcon, card: "bg-sky-soft/70", circle: "bg-sky-soft text-sky-ink" },
+  engineering: { Icon: CompassIcon, card: "bg-accent-soft/70", circle: "bg-accent-soft text-accent-hover" },
+  medical: { Icon: StethoscopeIcon, card: "bg-secondary-soft/60", circle: "bg-secondary-soft text-secondary" },
+  finance: { Icon: ChartIcon, card: "bg-success-soft/60", circle: "bg-success-soft text-success" },
+  digital: { Icon: CodeIcon, card: "bg-berry-soft/60", circle: "bg-berry-soft text-berry" },
+  translation: { Icon: GlobeIcon, card: "bg-sky-soft/70", circle: "bg-sky-soft text-sky-ink" },
+  media: { Icon: CameraIcon, card: "bg-primary-soft/60", circle: "bg-primary-soft text-primary" },
+  events: { Icon: PartyIcon, card: "bg-rose-soft/70", circle: "bg-rose-soft text-rose" },
+  education: { Icon: GraduationIcon, card: "bg-accent-soft/70", circle: "bg-accent-soft text-accent-hover" },
 };
 

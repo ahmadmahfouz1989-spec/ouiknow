@@ -18,6 +18,9 @@ import BeautyProviderForm from "./beauty-provider-form";
 import BeautySeekerForm from "./beauty-seeker-form";
 import CarProviderForm from "./car-provider-form";
 import CarSeekerForm from "./car-seeker-form";
+import StandardProviderForm from "./standard-provider-form";
+import StandardSeekerForm from "./standard-seeker-form";
+import { STANDARD_CATEGORY_SLUGS } from "@/lib/category-slugs";
 import { ChevronIcon, PersonIcon, ProviderIcon } from "@/components/home-icons";
 import { request } from "@/lib/request";
 import { useRouter } from "@/i18n/navigation";
@@ -35,6 +38,8 @@ const FORMS: Record<string, { provider: React.ComponentType<FormProps>; seeker: 
   cleaning: { provider: CleaningProviderForm, seeker: CleaningSeekerForm },
   beauty: { provider: BeautyProviderForm, seeker: BeautySeekerForm },
   car: { provider: CarProviderForm, seeker: CarSeekerForm },
+  // Every standard category (legal, engineering, ...) shares one pair.
+  ...Object.fromEntries(STANDARD_CATEGORY_SLUGS.map((slug) => [slug, { provider: StandardProviderForm, seeker: StandardSeekerForm }])),
 };
 
 type ExistingProfile = {

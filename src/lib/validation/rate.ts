@@ -17,6 +17,8 @@ export const CATEGORY_RATE_UNITS: Record<string, readonly RateUnit[]> = {
   nursing: ["per_hour", "per_day", "per_month"],
   tutoring: ["per_hour", "per_session", "per_month"],
   maintenance: ["per_job", "per_hour", "per_day"],
+  // The standard categories: a job, an hour (a consultation, a lesson) or a day (an event).
+  standard: ["per_job", "per_hour", "per_session", "per_day"],
 };
 
 export const rateSchema = z

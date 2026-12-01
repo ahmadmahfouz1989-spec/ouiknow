@@ -36,7 +36,16 @@
     "beauty": "تجميل وعناية",
     "car": "خدمات السيارات",
     "orders": "الطلبات",
-    "activity": "نشاطي"
+    "activity": "نشاطي",
+    "legal": "خدمات قانونية",
+    "engineering": "هندسة وعمارة",
+    "medical": "طب وصحة",
+    "finance": "أعمال ومال",
+    "digital": "خدمات رقمية",
+    "translation": "ترجمة وكتابة",
+    "media": "تصوير وإعلام",
+    "events": "مناسبات وترفيه",
+    "education": "تعليم وتدريب"
   },
   "Install": {
     "title": "نزّل تطبيق ouiKnow",
@@ -855,7 +864,9 @@
     "undoNotInterested": "تراجع",
     "receipt_sent": "انبعتت",
     "receipt_delivered": "وصلت",
-    "receipt_read": "انقرت"
+    "receipt_read": "انقرت",
+    "worksRemotely": "بيشتغل أونلاين كمان",
+    "remoteOk": "فيها تنعمل أونلاين"
   },
   "Featured": {
     "title": "خود التوثيق",
@@ -1717,7 +1728,10 @@
     "adminView": "شوف الهوية",
     "adminMissing": "ما في هوية محمّلة — مطلوبة لمقدّمي التوصيل.",
     "whyOptional": "اختيارية. بس فريق ouiKnow بيشوفها — مش الزباين. بعد ما نتحقّق منها، بيطلع على ملفك «الهوية متحقّق منها»، وهيدا شي بتدوّر عليه العيل قبل ما يفوّتو حدا عالبيت.",
-    "requiredToFinish": "بقي شي واحد: حمّل صورة الهوية أو رخصة السواقة (الخطوة 1)، وبعدها أنشئ ملفك."
+    "requiredToFinish": "بقي شي واحد: حمّل صورة الهوية أو رخصة السواقة (الخطوة 1)، وبعدها أنشئ ملفك.",
+    "licenseTitle": "رخصتك أو بطاقة النقابة",
+    "licenseWhy": "مطلوبة للمحامين والمهندسين والأطباء: صورة بطاقة النقابة أو رخصة مزاولة المهنة. بس فريق ouiKnow بيشوفها، مش الزباين.",
+    "licenseRequired": "حطّ صورة رخصتك أو بطاقة النقابة."
   },
   "CleaningServices": {
     "home": "تنظيف البيت",
@@ -3323,5 +3337,40 @@
     "sent": "شكراً! منراجعه ومنخبرك.",
     "error": "ما انبعت. جرّب مرة تانية.",
     "limit": "عندك كم اقتراح بالانتظار. منرجعلك قريباً."
+  },
+  "StandardOnboarding": {
+    "createTitle": "اعمل ملفك",
+    "editTitle": "عدّل ملفك",
+    "whoTitle": "مين بيقدّم الخدمة",
+    "providerType": "إنت…",
+    "providerType_individual": "فرد / فريلانسر",
+    "providerType_company": "شركة / مؤسسة تجارية",
+    "providerType_organization": "منظمة / مؤسسة",
+    "companyName": "اسم الشركة",
+    "organizationName": "اسم المنظمة أو المؤسسة",
+    "logoHint": "صورة ملفك بتنعرض كلوغو. فيك تغيّرها من «عنك».",
+    "licenseLater": "بتحط رخصتك أو بطاقة النقابة بالخطوة الجاية.",
+    "whatTitle": "شو بتقدّم",
+    "subcategories": "اختصاصاتك",
+    "yearsExperience": "سنين الخبرة",
+    "worksRemotely": "بشتغل أونلاين كمان (اتصال، فيديو أو عن بُعد)",
+    "takesUrgentJobs": "باخد طلبات مستعجلة (اليوم)",
+    "aboutTitle": "عن شغلك",
+    "aboutYou": "عنك وعن شغلك",
+    "aboutBusiness": "عن الشركة وخدماتها",
+    "aboutPlaceholder": "خبرتك، شو أحسن شي بتعمله، ونوع الزباين والمشاريع اللي بتاخدها.",
+    "rateNotePlaceholder": "مثلاً: أول استشارة مجانية",
+    "photosHint": "بعد ما تحفظ، زيد صور من شغلك (مشاريع، مناسبات، تصاميم) من ملفك.",
+    "requestTitle": "شو بدّك؟",
+    "requestEditTitle": "عدّل طلبك",
+    "requestSubmit": "انشر طلبي",
+    "needTitle": "شو بدّك",
+    "needWhat": "اختار الخدمة",
+    "jobDescription": "اشرح شو بدّك",
+    "jobDescriptionPlaceholder": "كم تفصيل بيساعد الناس المناسبين يردّوا: لشو، الحجم، التواريخ، أي شي خاص.",
+    "remoteOk": "فيها تنعمل أونلاين (ما بدها زيارة)",
+    "whereTitle": "وين",
+    "whenTitle": "إيمتى والميزانية",
+    "urgency": "قدّيش مستعجل؟"
   }
 }

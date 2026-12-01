@@ -1,3 +1,5 @@
+import { computeStandardMatchScore, type StandardProviderMatchInput, type StandardSeekerMatchInput, type StandardUrgency } from "./standard-engine";
+import { isStandardCategory } from "@/lib/category-slugs";
 import { hiddenUserIds } from "@/lib/hidden-accounts";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { placeOf } from "./place";
@@ -256,7 +258,34 @@ function carProviderInput(profile: GenericProfileRow): CarProviderMatchInput {
   };
 }
 
+function standardSeekerInput(profile: GenericProfileRow): StandardSeekerMatchInput {
+  const a = profile.attributes;
+  return {
+    governorateId: profile.location_id,
+    districtId: placeOf(profile).districtId,
+    subcategories: (a.subcategories as string[]) ?? [],
+    urgency: (a.urgency as StandardUrgency) ?? "flexible",
+    remoteOk: !!a.remoteOk,
+  };
+}
+
+function standardProviderInput(profile: GenericProfileRow): StandardProviderMatchInput {
+  const a = profile.attributes;
+  return {
+    governorateId: profile.location_id,
+    districtId: placeOf(profile).districtId,
+    coverDistrictIds: placeOf(profile).coverDistrictIds,
+    subcategories: (a.subcategories as string[]) ?? [],
+    worksRemotely: !!a.worksRemotely,
+    takesUrgentJobs: !!a.takesUrgentJobs,
+    yearsExperience: (a.yearsExperience as number) ?? 0,
+  };
+}
+
 function scoreFor(categorySlug: string, seeker: GenericProfileRow, provider: GenericProfileRow) {
+  if (isStandardCategory(categorySlug)) {
+    return computeStandardMatchScore(standardSeekerInput(seeker), standardProviderInput(provider));
+  }
   if (categorySlug === "nanny") {
     return computeNannyMatchScore(parentInputFromProfile(seeker), nannyInputFromProfile(provider));
   }

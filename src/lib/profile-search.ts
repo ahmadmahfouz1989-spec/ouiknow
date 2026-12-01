@@ -14,6 +14,8 @@ export type SearchableProfile = {
   // come back typed as an array.
   locations: Name | Name[];
   languages?: Name[];
+  /** Names (English and Arabic) of its subcategories, from the database (lib/subcategories.ts). */
+  subcategoryNames?: string[];
 };
 
 // Tagged attribute -> the translation namespace holding its labels. Every
@@ -85,6 +87,7 @@ export function searchableText(profile: SearchableProfile): string {
   const parts: string[] = [profile.full_name, ...names(profile.locations)];
   for (const lang of profile.languages ?? []) parts.push(...names(lang));
 
+  parts.push(...(profile.subcategoryNames ?? []));
   for (const key of FREE_TEXT) {
     if (typeof a[key] === "string") parts.push(a[key] as string);
   }

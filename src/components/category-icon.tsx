@@ -1,4 +1,22 @@
-import { BabyIcon, BookOpenIcon, CarIcon, CleanHomeIcon, LotusIcon, NurseIcon, ScooterIcon, WrenchIcon } from "@/components/home-icons";
+import {
+  BabyIcon,
+  BookOpenIcon,
+  CameraIcon,
+  CarIcon,
+  ChartIcon,
+  CleanHomeIcon,
+  CodeIcon,
+  CompassIcon,
+  GlobeIcon,
+  GraduationIcon,
+  LotusIcon,
+  NurseIcon,
+  PartyIcon,
+  ScaleIcon,
+  ScooterIcon,
+  StethoscopeIcon,
+  WrenchIcon,
+} from "@/components/home-icons";
 
 const PATHS: Record<string, React.ReactNode> = {
   spray: (
@@ -32,6 +50,15 @@ const SAME_AS_HOME: Record<string, (p: { className?: string }) => React.ReactNod
   spray: CleanHomeIcon,
   lotus: LotusIcon,
   car: CarIcon,
+  scale: ScaleIcon,
+  compass: CompassIcon,
+  stethoscope: StethoscopeIcon,
+  chart: ChartIcon,
+  code: CodeIcon,
+  globe: GlobeIcon,
+  camera: CameraIcon,
+  party: PartyIcon,
+  graduation: GraduationIcon,
 };
 
 export default function CategoryIcon({ name, className = "" }: { name: string; className?: string }) {

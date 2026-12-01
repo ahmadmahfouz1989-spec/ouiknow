@@ -15,6 +15,8 @@ export type PublicProfile = {
   place: Localized | null;
   /** Home Maintenance: the trades they do, for "Get a quote". */
   trades: string[];
+  /** A standard category's subcategories (legal, engineering, ...). */
+  subcategories: string[];
   yearsExperience: number | null;
   rating: RatingAggregate;
   reviews: ProfileReview[];
@@ -78,6 +80,7 @@ export async function loadPublicProfile(profileId: string): Promise<PublicProfil
     category: found.categories,
     place: place ? { name_en: place.name_en, name_ar: place.name_ar } : null,
     trades: Array.isArray(a.trades) ? a.trades.filter((x): x is string => typeof x === "string") : [],
+    subcategories: Array.isArray(a.subcategories) ? a.subcategories.filter((x): x is string => typeof x === "string") : [],
     yearsExperience: typeof a.yearsExperience === "number" && a.yearsExperience > 0 ? a.yearsExperience : null,
     rating: { average: reviews.average, count: reviews.count },
     reviews: reviews.reviews.filter((r) => r.comment).slice(0, MAX_REVIEWS),

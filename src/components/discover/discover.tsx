@@ -3,6 +3,7 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { categoryName, getCategories } from "@/lib/categories";
+import { allSubcategories } from "@/lib/subcategories";
 import { normalizeServiceText } from "@/lib/service-text";
 import { createClient } from "@/lib/supabase/server";
 import { nearbyProviders } from "@/lib/search";
@@ -99,11 +100,14 @@ export default async function Discover() {
   ]);
   const regionName = place ? (locale === "ar" ? place.name_ar : place.name_en) : null;
 
+  // Subcategories (from the database) are words too: "solar" finds Home maintenance.
+  const subs = await allSubcategories();
+  const subWords = (slug: string) => subs.filter((s) => s.categorySlug === slug && s.status === "live").flatMap((s) => [s.nameEn, s.nameAr]).join(" ");
   const searchable: SearchableService[] = live.map((c) => ({
     slug: c.slug,
     name: categoryName(c, locale),
     href: c.href!,
-    words: normalizeServiceText([c.name_en, c.name_ar, c.tagline_en, c.tagline_ar, labels(LOOK[c.slug]?.words)].join(" ")),
+    words: normalizeServiceText([c.name_en, c.name_ar, c.tagline_en, c.tagline_ar, labels(LOOK[c.slug]?.words), subWords(c.slug)].join(" ")),
   }));
 
   const trust = [

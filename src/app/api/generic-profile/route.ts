@@ -19,6 +19,8 @@ import { notifyAdminsOfPendingReview, providerStatusAfterEdit } from "@/lib/admi
 import { removeProfilePhotoIfUnused, storageOwnPathFromPublicUrl } from "@/lib/storage-cleanup";
 import { asAttributes } from "@/lib/attributes";
 import { allowedSubcategorySlugs, subcategoryAttributes } from "@/lib/subcategories";
+import { LICENSED_CATEGORY_SLUGS, STANDARD_CATEGORY_SLUGS } from "@/lib/category-slugs";
+import { standardProviderSchema, standardSeekerSchema } from "@/lib/validation/standard";
 import type { Json } from "@/lib/supabase/database.types";
 import { reportMetaEvent } from "@/lib/meta-capi";
 
@@ -36,6 +38,9 @@ const CATEGORY_SCHEMAS: Record<string, { seeker: z.ZodTypeAny; provider: z.ZodTy
   beauty: { seeker: beautySeekerSchema, provider: beautyProviderSchema },
   car: { seeker: carSeekerSchema, provider: carProviderSchema },
 };
+// Every standard category (legal, engineering, ...) shares one pair.
+for (const slug of STANDARD_CATEGORY_SLUGS) CATEGORY_SCHEMAS[slug] = { seeker: standardSeekerSchema, provider: standardProviderSchema };
+
 
 async function resolveCategory(supabase: Awaited<ReturnType<typeof createClient>>, slug: string) {
   const { data } = await supabase
@@ -176,7 +181,8 @@ async function upsertGenericProfile(request: Request, mode: "create" | "update")
   // Delivery & errands providers carry people's things, money and
   // passengers: an ID photo is required before the profile can go to
   // review (the form uploads it first; this is the backstop).
-  if (categorySlug === "errands" && role === "provider") {
+  // Lawyers, engineers and doctors: their license or syndicate card, the same way.
+  if ((categorySlug === "errands" || LICENSED_CATEGORY_SLUGS.includes(categorySlug)) && role === "provider") {
     const { data: own } = await db
       .from("generic_profiles")
       .select("id, id_documents(status)")

@@ -18,7 +18,10 @@ export default function IdDocumentField({
   onStatus,
   error,
   optional = false,
+  license = false,
 }: {
+  /** A professional license or syndicate card (lawyers, engineers, doctors) instead of an ID. */
+  license?: boolean;
   profileId: string;
   onStatus: (status: Status) => void;
   error?: boolean;
@@ -70,8 +73,8 @@ export default function IdDocumentField({
           <ShieldCheckIcon className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold">{t("title")}</span>
-          <span className="block text-xs text-muted">{t(optional ? "whyOptional" : "why")}</span>
+          <span className="block text-sm font-semibold">{t(license ? "licenseTitle" : "title")}</span>
+          <span className="block text-xs text-muted">{t(license ? "licenseWhy" : optional ? "whyOptional" : "why")}</span>
         </span>
       </div>
       {status && (
@@ -96,7 +99,7 @@ export default function IdDocumentField({
       {failed && <p className="text-xs text-danger">{failed}</p>}
       {error && !status && (
         <p data-field-error className="text-xs font-medium text-danger" role="alert">
-          {t("required")}
+          {t(license ? "licenseRequired" : "required")}
         </p>
       )}
     </div>

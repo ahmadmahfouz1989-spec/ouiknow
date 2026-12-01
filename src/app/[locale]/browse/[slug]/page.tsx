@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import Image from "next/image";
 import { canOptimize } from "@/lib/image-src";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getMessages, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,7 +10,8 @@ import AppShell from "@/components/app-shell";
 import ServiceSwitcher from "@/components/service-switcher";
 import AvatarIllustration from "@/components/illustrations/avatar-illustration";
 import RatingStars from "@/components/matches/rating-stars";
-import { isCategorySlug } from "@/lib/category-slugs";
+import { isCategorySlug, isStandardCategory } from "@/lib/category-slugs";
+import { subcategoryLabel } from "@/lib/subcategory-label";
 import { REGION_COOKIE } from "@/lib/region";
 import { browseProviders } from "@/lib/public-browse";
 import { subcategoriesOf } from "@/lib/subcategories";
@@ -72,9 +73,11 @@ export default async function BrowsePage({ params, searchParams }: Props) {
   const region = sp.region === "all" ? "" : (sp.region ?? cookieRegion);
   const page = Math.max(0, Number(sp.page) || 0);
   const serviceCodes: readonly string[] =
-    slug === "maintenance" ? (await subcategoriesOf("maintenance")).map((s) => s.slug) : slug === "errands" ? ERRAND_SERVICES : [];
+    slug === "maintenance" || isStandardCategory(slug) ? (await subcategoriesOf(slug)).map((s) => s.slug) : slug === "errands" ? ERRAND_SERVICES : [];
   const service = serviceCodes.includes(sp.service ?? "") ? sp.service! : "";
-  const serviceLabel = (code: string) => (slug === "maintenance" ? tTrades(code as "plumber") : tErrands(code as "delivery"));
+  const messages = await getMessages();
+  const serviceLabel = (code: string) =>
+    slug === "maintenance" ? tTrades(code as "plumber") : slug === "errands" ? tErrands(code as "delivery") : subcategoryLabel(messages, code, slug);
   // Trust filters: languages where the service asks for them, years everywhere but errands.
   const LANGUAGES = ["ar", "en", "fr"] as const;
   const languageLabel = (code: string) => t(`lang_${code}` as "lang_ar");

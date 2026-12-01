@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { canOptimize } from "@/lib/image-src";
 import ProfileHero from "@/components/profile-hero";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getMessages, getTranslations } from "next-intl/server";
+import { subcategoryLabel } from "@/lib/subcategory-label";
 import { Link } from "@/i18n/navigation";
 import { ui } from "@/lib/ui";
 import BrandMark from "@/components/brand-mark";
@@ -17,6 +18,7 @@ import type { PublicProfile } from "@/lib/public-profile";
 export default async function PublicProfileView({ profile, locale }: { profile: PublicProfile; locale: string }) {
   const t = await getTranslations("PublicProfile");
   const tTrades = await getTranslations("Trades");
+  const messages = await getMessages();
   const format = await getFormatter();
   const ar = locale === "ar";
   const service = ar ? profile.category.name_ar : profile.category.name_en;
@@ -58,6 +60,15 @@ export default async function PublicProfileView({ profile, locale }: { profile: 
               {profile.idChecked && <span className={ui.badge("success")}>✓ {t("idChecked")}</span>}
               {profile.yearsExperience && <span>{t("years", { years: profile.yearsExperience })}</span>}
             </div>
+            {profile.subcategories.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {profile.subcategories.map((x) => (
+                  <span key={x} className={ui.badge("secondary")}>
+                    {subcategoryLabel(messages, x, profile.category.slug)}
+                  </span>
+                ))}
+              </div>
+            )}
             {profile.trades.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {profile.trades.map((x) => (

@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useMessages, useTranslations } from "next-intl";
+import { subcategoryLabel } from "@/lib/subcategory-label";
 import { labelOr } from "@/lib/i18n-fallback";
 import { useGovernorates, governorateNames } from "@/components/onboarding/use-governorates";
 import { useErrandRows } from "@/components/errand-details";
@@ -31,6 +32,7 @@ export default function MatchDetails({ profile }: { profile: OtherProfile }) {
   const tCerts = useTranslations("Certifications");
   const tDuties = useTranslations("Duties");
   const tTrade = useTranslations("Trades");
+  const messages = useMessages();
   const tUrgency = useTranslations("Urgency");
   const locale = useLocale();
   const governorates = useGovernorates();
@@ -50,6 +52,7 @@ export default function MatchDetails({ profile }: { profile: OtherProfile }) {
   const specialties = ((a.careSpecialties ?? a.careSpecialtiesNeeded ?? []) as string[]) ?? [];
   const subjects = ((a.subjects ?? a.subjectsNeeded ?? []) as string[]) ?? [];
   const trades = ((a.trades ?? a.tradesNeeded ?? []) as string[]) ?? [];
+  const subcategories = Array.isArray(a.subcategories) ? (a.subcategories as string[]) : [];
   const serviceAreas = governorateNames(a.serviceAreaIds, governorates, locale);
 
   return (
@@ -184,6 +187,12 @@ export default function MatchDetails({ profile }: { profile: OtherProfile }) {
         <>
           <dt className="text-muted">{t("criteriaTrade")}</dt>
           <dd>{trades.map((s) => labelOr(tTrade, s)).join(", ")}</dd>
+        </>
+      )}
+      {subcategories.length > 0 && (
+        <>
+          <dt className="text-muted">{t("criteriaService")}</dt>
+          <dd>{subcategories.map((s) => subcategoryLabel(messages, s)).join(", ")}</dd>
         </>
       )}
       {typeof a.urgency === "string" && (

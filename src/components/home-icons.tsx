@@ -612,3 +612,75 @@ export function DropsIcon(p: IconProps) {
     </Svg>
   );
 }
+
+/** Legal services: scales. */
+export function ScaleIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M12 4v16M8 20h8M5 7h14" />
+      <path d="M5 7l-2.5 6a2.8 2.8 0 0 0 5 0L5 7zM19 7l-2.5 6a2.8 2.8 0 0 0 5 0L19 7z" />
+    </Svg>
+  );
+}
+
+/** Engineering and architecture: a drawing compass. */
+export function CompassIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <circle cx="12" cy="5" r="1.8" />
+      <path d="M11 6.6L6 20M13 6.6L18 20M8.2 14h7.6" />
+    </Svg>
+  );
+}
+
+/** Medical and healthcare: a stethoscope. */
+export function StethoscopeIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6 3.5v5a4 4 0 0 0 8 0v-5" />
+      <path d="M10 12.5v2a4.5 4.5 0 0 0 9 0v-2" />
+      <circle cx="19" cy="10.5" r="2" />
+    </Svg>
+  );
+}
+
+/** Business and finance: a rising chart. */
+export function ChartIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 4v16h16" />
+      <path d="M7.5 15l3.5-4 3 2.5L19 8" />
+      <path d="M15.5 8H19v3.5" />
+    </Svg>
+  );
+}
+
+/** Digital and IT: code brackets on a screen. */
+export function CodeIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="3" y="4.5" width="18" height="13" rx="2" />
+      <path d="M9.5 9l-2.5 2.5 2.5 2.5M14.5 9l2.5 2.5-2.5 2.5M8 20.5h8" />
+    </Svg>
+  );
+}
+
+/** Events and entertainment: a party popper. */
+export function PartyIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M4 20l4.5-12 7.5 7.5L4 20z" />
+      <path d="M13 6.5c.8-1.5 2.2-2 3.5-1.5M17.5 10.5c1.5-.8 3-.6 3.5.5M14.5 3.5v.01M20 6.5v.01M20.5 14.5v.01" />
+    </Svg>
+  );
+}
+
+/** Education and training: a graduation cap. */
+export function GraduationIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M2.5 9.5L12 5l9.5 4.5L12 14 2.5 9.5z" />
+      <path d="M6.5 11.5V16c1.5 1.5 3.5 2.2 5.5 2.2s4-.7 5.5-2.2v-4.5M21.5 9.5V15" />
+    </Svg>
+  );
+}

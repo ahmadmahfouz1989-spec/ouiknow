@@ -55,8 +55,8 @@ function entries(categories: Category[], subcategories: Subcategory[]): Entry[] 
     list.push({
       slug: s.categorySlug,
       code: s.slug,
-      // Only these browse pages can show one service (?service=).
-      filter: s.categorySlug === "maintenance",
+      // Their browse pages can show just that one (?service=).
+      filter: true,
       text: normalizeForSearch(`${s.slug.replace(/_/g, " ")} ${s.nameEn} ${s.nameAr}`),
       label: { en: s.nameEn, ar: s.nameAr },
     });

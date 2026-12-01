@@ -45,6 +45,15 @@ const CATEGORY_NAV = [
   { slug: "cleaning", icon: "spray" },
   { slug: "beauty", icon: "lotus" },
   { slug: "car", icon: "car" },
+  { slug: "legal", icon: "scale" },
+  { slug: "engineering", icon: "compass" },
+  { slug: "medical", icon: "stethoscope" },
+  { slug: "finance", icon: "chart" },
+  { slug: "digital", icon: "code" },
+  { slug: "translation", icon: "globe" },
+  { slug: "media", icon: "camera" },
+  { slug: "events", icon: "party" },
+  { slug: "education", icon: "graduation" },
 ] as const satisfies readonly { slug: CategorySlug; icon: string }[];
 
 /**

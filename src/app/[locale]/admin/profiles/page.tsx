@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useState } from "react";
 import Image from "next/image";
 import { canOptimize } from "@/lib/image-src";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale, useMessages, useTranslations } from "next-intl";
+import { subcategoryLabel } from "@/lib/subcategory-label";
 import { ui } from "@/lib/ui";
 import { labelOr } from "@/lib/i18n-fallback";
 import { useGovernorates, governorateNames } from "@/components/onboarding/use-governorates";
@@ -71,6 +72,7 @@ export default function AdminProfilesPage() {
   const tNursingSeeker = useTranslations("NursingSeekerOnboarding");
   const tTutoringSeeker = useTranslations("TutoringSeekerOnboarding");
   const tTrade = useTranslations("Trades");
+  const messages = useMessages();
   const tUrgency = useTranslations("Urgency");
   const tMaintenanceSeeker = useTranslations("MaintenanceSeekerOnboarding");
   const locale = useLocale();
@@ -222,6 +224,9 @@ export default function AdminProfilesPage() {
       jobDescription: { label: tMaintenanceSeeker("jobDescription"), value: String },
       serviceAreaIds: { label: tMatches("serviceAreas"), value: (v) => governorateNames(v, governorates, locale).join(", ") },
       takesUrgentJobs: { label: tMatches("takesUrgentJobs"), value: yesNo },
+      subcategories: { label: tMatches("criteriaService"), value: (v) => list(v, (x) => subcategoryLabel(messages, x)) },
+      worksRemotely: { label: tMatches("worksRemotely"), value: yesNo },
+      remoteOk: { label: tMatches("remoteOk"), value: yesNo },
     };
     // Shown elsewhere on the card (area line) or resolved separately.
     const skip = new Set<string>(["locationDetail", "languageIds", ...ERRAND_KEYS, ...CLEANING_KEYS, ...BEAUTY_KEYS, ...CAR_KEYS, "rate", "budget", "gender", "providerGender"]);

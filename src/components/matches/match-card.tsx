@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import { canOptimize } from "@/lib/image-src";
-import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useMessages, useTranslations } from "next-intl";
+import { subcategoryLabel } from "@/lib/subcategory-label";
 import { Link } from "@/i18n/navigation";
 import CriteriaChecklist from "./criteria-checklist";
 import MatchActions from "./match-actions";
@@ -80,6 +81,7 @@ export default function MatchCard({
   const tRates = useTranslations("Rates");
   const format = useFormatter();
   const locale = useLocale();
+  const messages = useMessages();
 
   const other = match.other;
   const a = other.attributes ?? {};
@@ -109,9 +111,11 @@ export default function MatchCard({
     [a.beautyServices ?? (typeof a.beautyService === "string" ? [a.beautyService] : undefined), tBeauty],
     [a.carServices ?? (typeof a.carService === "string" ? [a.carService] : undefined), tCar],
   ];
-  const skills = skillGroups
-    .flatMap(([codes, tr]) => (Array.isArray(codes) ? (codes as string[]).map((c) => labelOr(tr, c)) : []))
-    .slice(0, 4);
+  const skills = [
+    ...skillGroups.flatMap(([codes, tr]) => (Array.isArray(codes) ? (codes as string[]).map((c) => labelOr(tr, c)) : [])),
+    // The standard categories' subcategories (legal, engineering, ...).
+    ...(Array.isArray(a.subcategories) ? (a.subcategories as string[]).map((c) => subcategoryLabel(messages, c)) : []),
+  ].slice(0, 4);
   // A cleaner's or beautician's "from" price ("From $6 an hour"), else what they wrote.
   const price =
     (a.cleaningServices ? cleaningPrice(a, tCleaningFields, format) : null) ??

@@ -1,6 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { asAttributes } from "@/lib/attributes";
 import { searchableText } from "@/lib/profile-search";
+import { allSubcategories } from "@/lib/subcategories";
 
 const BATCH = 200;
 
@@ -12,6 +13,11 @@ const BATCH = 200;
  */
 export async function refreshSearchText(profileIds: string[]) {
   const admin = createAdminClient();
+  // Every subcategory's names by code: Home maintenance's trades and the standard categories'.
+  const subNames = new Map<string, string[]>();
+  for (const s of await allSubcategories()) subNames.set(s.slug, [...(subNames.get(s.slug) ?? []), s.nameEn, s.nameAr]);
+  const namesOf = (a: Record<string, unknown>) =>
+    ["trades", "tradesNeeded", "subcategories"].flatMap((key) => (Array.isArray(a[key]) ? (a[key] as unknown[]) : [])).flatMap((code) => subNames.get(String(code)) ?? []);
   for (let i = 0; i < profileIds.length; i += BATCH) {
     const { data: profiles } = await admin
       .from("generic_profiles")
@@ -41,6 +47,7 @@ export async function refreshSearchText(profileIds: string[]) {
           attributes,
           locations: p.locations,
           languages: ids.map((id) => languageById.get(id as string)),
+          subcategoryNames: namesOf(attributes),
         });
         return admin.from("generic_profiles").update({ search_text: text }).eq("id", p.id);
       }),
