@@ -69,7 +69,7 @@ async function weakestProfile(
  * ouiKnow is safe to use, and a way in for each side. The latest posts
  * follow.
  */
-const HOME_TILES = 8;
+const HOME_TILES = 11;
 
 export default async function Discover() {
   const t = await getTranslations("Discover");
@@ -180,10 +180,11 @@ export default async function Discover() {
             <ChevronIcon className="h-4 w-4" />
           </Link>
         </div>
-        {/* Eight, then the full list: with every service here, Explore (the posts below) sank out of sight. */}
+        {/* Eleven small tiles, then the full list: with every service here, Explore (the posts below) sank out of sight. */}
         <CategoryTiles
           categories={live.length > HOME_TILES + 1 ? live.slice(0, HOME_TILES) : live}
           locale={locale}
+          compact
           more={live.length > HOME_TILES + 1 ? { title: t("allServices"), note: t("allServicesNote", { count: live.length }) } : undefined}
         />
       </section>

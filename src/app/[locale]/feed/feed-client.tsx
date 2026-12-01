@@ -159,6 +159,12 @@ export default function FeedClient({
     };
   }, [adminMode]);
 
+  // The menu's "Explore" (/feed#explore): down to the posts once they're in.
+  useEffect(() => {
+    if (!loaded || location.hash !== "#explore") return;
+    document.getElementById("explore")?.scrollIntoView({ block: "start" });
+  }, [loaded]);
+
   // Posts that arrived since the list loaded, waiting behind the "New
   // posts" pill (X's way: the list never jumps under your finger).
   const [incoming, setIncoming] = useState<Post[]>([]);

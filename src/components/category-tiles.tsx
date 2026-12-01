@@ -8,7 +8,19 @@ export { LOOK };
 
 const OTHER: Look = { Icon: DotsIcon, card: "bg-sky-soft/70", circle: "bg-sky-soft text-sky-ink" };
 
-function Tile({ href, look, title, note, mine }: { href?: string; look: Look; title: string; note: string; mine?: boolean }) {
+function Tile({ href, look, title, note, mine, compact }: { href?: string; look: Look; title: string; note: string; mine?: boolean; compact?: boolean }) {
+  // Home: icon and name only, centred -- calmer than a grid of cut-off descriptions.
+  if (compact && href) {
+    return (
+      <Link href={href} className={`flex flex-col items-center justify-center gap-2 rounded-2xl px-2 py-4 text-center transition active:scale-[0.97] ${look.card}`}>
+        <span className={`flex h-12 w-12 items-center justify-center rounded-full ${look.circle}`}>
+          <look.Icon className="h-6 w-6" />
+        </span>
+        <span className="font-display text-[13px] font-bold leading-tight text-ink">{title}</span>
+        {mine && <span className="-mt-1 text-[11px] font-semibold text-secondary">✓</span>}
+      </Link>
+    );
+  }
   const body = (
     <>
       <span className={`flex h-11 w-11 items-center justify-center rounded-full ${look.circle}`}>
@@ -42,7 +54,10 @@ export default function CategoryTiles({
   comingSoon,
   more,
   mine,
+  compact = false,
 }: {
+  /** Home: icon and name only. */
+  compact?: boolean;
   categories: Category[];
   locale: string;
   comingSoon?: string;
@@ -55,7 +70,7 @@ export default function CategoryTiles({
   return (
     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 lg:grid-cols-5">
       {live.map((c) => (
-        <Tile key={c.id} href={c.href!} look={LOOK[c.slug] ?? OTHER} title={categoryName(c, locale)} note={mine?.[c.slug] ?? categoryTagline(c, locale)} mine={!!mine?.[c.slug]} />
+        <Tile key={c.id} href={c.href!} look={LOOK[c.slug] ?? OTHER} title={categoryName(c, locale)} note={mine?.[c.slug] ?? categoryTagline(c, locale)} mine={!!mine?.[c.slug]} compact={compact} />
       ))}
       {soon.map((c) => (
         <Tile
@@ -65,7 +80,7 @@ export default function CategoryTiles({
           note={comingSoon!}
         />
       ))}
-      {more && <Tile href="/categories" look={OTHER} title={more.title} note={more.note} />}
+      {more && <Tile href="/categories" look={OTHER} title={more.title} note={more.note} compact={compact} />}
     </div>
   );
 }
