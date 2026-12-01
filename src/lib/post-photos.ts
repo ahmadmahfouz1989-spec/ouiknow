@@ -5,6 +5,9 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 
 const BUCKET = "post-photos";
 export const MAX_POST_PHOTOS = 4;
+/** Explore: work shared by a provider or a business ("showcase"), with up to 10 photos and at least one. */
+export const MAX_WORK_PHOTOS = 10;
+export type PostKind = "looking_for" | "offering" | "showcase";
 
 const prefix = (userId: string) => `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${userId}/`;
 

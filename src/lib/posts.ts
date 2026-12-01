@@ -42,6 +42,8 @@ type PostWithIdentity = {
   user_id: string;
   posted_as_generic_profile_id: string | null;
   work_project_id?: string | null;
+  category_id?: string | null;
+  business_id?: string | null;
 };
 
 /**
@@ -112,7 +114,37 @@ export async function postEngagement(postIds: string[], userId: string): Promise
   return out;
 }
 
-export const POST_FEED_COLUMNS = "id, user_id, kind, caption, status, created_at, posted_as_generic_profile_id, work_project_id, photo_urls";
+export const POST_FEED_COLUMNS = "id, user_id, kind, caption, status, created_at, posted_as_generic_profile_id, work_project_id, photo_urls, category_id, business_id";
+
+export type PostBusiness = { id: string; name: string; logoUrl: string | null; kind: "company" | "organization" };
+export type PostCategory = { slug: string; name_en: string; name_ar: string };
+
+/**
+ * Explore: each post's service, and the business page it was posted
+ * from (a company's or organization's service), which the card shows as
+ * the author, with its logo, linking to the page.
+ */
+export async function postContext(posts: { id: string; category_id?: string | null; business_id?: string | null }[]) {
+  const out = new Map<string, { category: PostCategory | null; business: PostBusiness | null }>();
+  const categoryIds = [...new Set(posts.map((p) => p.category_id).filter((v): v is string => !!v))];
+  const businessIds = [...new Set(posts.map((p) => p.business_id).filter((v): v is string => !!v))];
+  const admin = createAdminClient();
+  const [{ data: categories }, { data: businesses }] = await Promise.all([
+    categoryIds.length ? admin.from("categories").select("id, slug, name_en, name_ar").in("id", categoryIds) : Promise.resolve({ data: [] }),
+    businessIds.length ? admin.from("businesses").select("id, name, logo_url, kind").in("id", businessIds) : Promise.resolve({ data: [] }),
+  ]);
+  const categoryById = new Map((categories ?? []).map((c) => [c.id, { slug: c.slug, name_en: c.name_en, name_ar: c.name_ar }]));
+  const businessById = new Map(
+    (businesses ?? []).map((b) => [b.id, { id: b.id, name: b.name, logoUrl: b.logo_url, kind: (b.kind === "organization" ? "organization" : "company") as PostBusiness["kind"] }]),
+  );
+  for (const p of posts) {
+    out.set(p.id, {
+      category: (p.category_id && categoryById.get(p.category_id)) || null,
+      business: (p.business_id && businessById.get(p.business_id)) || null,
+    });
+  }
+  return out;
+}
 
 /**
  * Everything the feed renders per post beyond its own row -- author,
@@ -166,11 +198,12 @@ async function sharedWork(supabase: SessionClient, posts: PostWithIdentity[]): P
 }
 
 export async function decoratePosts<T extends PostWithIdentity>(posts: T[], userId: string, supabase: SessionClient) {
-  const [authors, engagement, featured, work] = await Promise.all([
+  const [authors, engagement, featured, work, context] = await Promise.all([
     resolvePostAuthors(posts),
     postEngagement(posts.map((p) => p.id), userId),
     featuredUserIds(posts.map((p) => p.user_id)),
     sharedWork(supabase, posts),
+    postContext(posts),
   ]);
   const viewable = await viewableAuthorProfiles(supabase, [...authors.values()]);
 
@@ -185,6 +218,7 @@ export async function decoratePosts<T extends PostWithIdentity>(posts: T[], user
       featured: featured.has(p.user_id),
       isMine: p.user_id === userId,
       work: (p.work_project_id && work.get(p.work_project_id)) || null,
+      ...(context.get(p.id) ?? { category: null, business: null }),
     };
   });
 }

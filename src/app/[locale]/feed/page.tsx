@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import Discover from "@/components/discover/discover";
 import FeedClient from "./feed-client";
+import { categoryName, getCategories } from "@/lib/categories";
 
 // Home: finding a service first (Discover), then the shared timeline,
 // open to any authenticated account regardless of category or role.
@@ -26,7 +27,13 @@ export default async function FeedPage({
 
   return (
     <AppShell active="feed">
-      <FeedClient targetPostId={post ?? null} targetReplyId={reply ?? null} compose={!!compose} intro={<Discover />} />
+      <FeedClient
+        targetPostId={post ?? null}
+        targetReplyId={reply ?? null}
+        compose={!!compose}
+        intro={<Discover />}
+        categories={(await getCategories()).filter((c) => c.status === "live").map((c) => ({ slug: c.slug, name: categoryName(c, locale) }))}
+      />
     </AppShell>
   );
 }

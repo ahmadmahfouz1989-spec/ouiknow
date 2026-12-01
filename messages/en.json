@@ -199,7 +199,21 @@
     "photosMax": "Up to {max} photos per post.",
     "photosStillUploading": "Wait a moment, a photo is still uploading.",
     "photoOpen": "See photo",
-    "photoClose": "Close"
+    "photoClose": "Close",
+    "exploreTitle": "Explore",
+    "exploreSubtitle": "Work, projects and updates from freelancers and businesses, and what people are looking for.",
+    "filterKind": "Show",
+    "filterService": "Service",
+    "view_all": "All",
+    "view_work": "Work",
+    "view_requests": "Requests",
+    "allServices": "All services",
+    "composeWork": "Share my work",
+    "placeholderWork": "What did you work on? A project, an event, a before & after…",
+    "workHint": "Up to 10 photos. Show your own work only, with no phone numbers on the photos.",
+    "workNeedsPhoto": "Add at least one photo of your work.",
+    "kindWork": "Work",
+    "contact": "Contact"
   },
   "Home": {
     "badge": "Now live across Lebanon",

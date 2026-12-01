@@ -199,7 +199,21 @@
     "photosMax": "لحدّ {max} صور بالمنشور.",
     "photosStillUploading": "لحظة، في صورة بعدها عم تتحمّل.",
     "photoOpen": "شوف الصورة",
-    "photoClose": "سكّر"
+    "photoClose": "سكّر",
+    "exploreTitle": "استكشف",
+    "exploreSubtitle": "شغل ومشاريع وأخبار الفريلانسرز والشركات، وشو الناس عم يدوّروا عليه.",
+    "filterKind": "اعرض",
+    "filterService": "الخدمة",
+    "view_all": "الكل",
+    "view_work": "شغل",
+    "view_requests": "طلبات",
+    "allServices": "كل الخدمات",
+    "composeWork": "شارك شغلي",
+    "placeholderWork": "شو اشتغلت؟ مشروع، مناسبة، قبل وبعد…",
+    "workHint": "لحد ١٠ صور. شغلك إنت بس، وبلا أرقام تلفون عالصور.",
+    "workNeedsPhoto": "زيد صورة وحدة عالأقل من شغلك.",
+    "kindWork": "شغل",
+    "contact": "تواصل"
   },
   "Home": {
     "badge": "متاح الآن في جميع أنحاء لبنان",

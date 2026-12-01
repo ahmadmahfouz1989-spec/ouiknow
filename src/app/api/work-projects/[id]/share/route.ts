@@ -47,7 +47,8 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     .from("posts")
     .insert({
       user_id: user.id,
-      kind: "offering",
+      // Explore: shared work.
+      kind: "showcase",
       caption,
       posted_as_generic_profile_id: project.profile_id,
       work_project_id: id,

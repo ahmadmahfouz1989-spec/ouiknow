@@ -7,6 +7,8 @@ import { CardListSkeleton } from "@/components/skeletons";
 import type { PostIdentityOption } from "@/lib/post-identities";
 import { FEED_TARGET_EVENT, type FeedTargetDetail } from "@/lib/feed-target";
 import type { Post, Reply } from "./feed-shared";
+import { MAX_POST_PHOTOS, type PostKind } from "@/lib/post-photos";
+import ExploreFilters from "./explore-filters";
 import PostCard from "./post-card";
 import PostComposer, { POST_COMPOSER_INPUT_ID } from "./post-composer";
 import { APP_MAIN_ID } from "@/components/shell/mobile-chrome";
@@ -24,7 +26,10 @@ export default function FeedClient({
   adminMode = false,
   intro = null,
   compose = false,
+  categories = [],
 }: {
+  /** Live services, for Explore's filter chips. */
+  categories?: { slug: string; name: string }[];
   // Home's top part (search, services...), shown above the posts.
   intro?: React.ReactNode;
   // From "Post a Request" (/feed?compose=1): straight into the new-post box.
@@ -38,7 +43,6 @@ export default function FeedClient({
   targetReplyId?: string | null;
 }) {
   const t = useTranslations("Feed");
-  const tDiscover = useTranslations("Discover");
 
   const [posts, setPosts] = useState<Post[] | null>(null);
   // The floating "+" only once the post box is out of sight: the two
@@ -63,7 +67,11 @@ export default function FeedClient({
   const [photoUrls, setPhotoUrls] = useState<string[]>([]);
   const [photosUploading, setPhotosUploading] = useState(false);
   const [photosKey, setPhotosKey] = useState(0);
-  const [kind, setKind] = useState<"looking_for" | "offering">("looking_for");
+  const [kind, setKind] = useState<PostKind>("looking_for");
+  // Explore's filters: a service (category slug) and work or requests.
+  const [category, setCategory] = useState<string | null>(null);
+  const [view, setView] = useState<"all" | "work" | "requests">("all");
+  const filterQuery = [category && `category=${category}`, view !== "all" && `view=${view}`].filter(Boolean).join("&");
   const [posting, setPosting] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
   // null = still loading -- the Post button stays disabled meanwhile, or a
@@ -72,6 +80,9 @@ export default function FeedClient({
   const [identities, setIdentities] = useState<PostIdentityOption[] | null>(null);
   const [selectedIdentity, setSelectedIdentity] = useState<{ profileId: string } | null>(null);
   const selectedIdentityOption = identities?.find((i) => i.profileId === selectedIdentity?.profileId) ?? null;
+  // Only a provider profile shares work: posting as a customer goes back to a request.
+  const canShowcase = selectedIdentityOption?.role === "provider";
+  const postKind: PostKind = !canShowcase && kind === "showcase" ? "looking_for" : kind;
 
   const [openReplies, setOpenReplies] = useState<string | null>(null);
   const [replies, setReplies] = useState<Record<string, Reply[] | null>>({});
@@ -98,7 +109,7 @@ export default function FeedClient({
   const pendingScrollIdRef = useRef<string | null>(null);
 
   function loadPosts(before?: string) {
-    const url = before ? `/api/posts?before=${encodeURIComponent(before)}` : "/api/posts";
+    const url = `/api/posts?${[before && `before=${encodeURIComponent(before)}`, filterQuery].filter(Boolean).join("&")}`;
     if (before) setLoadingMore(true);
     return fetch(url)
       .then((res) => res.json())
@@ -152,6 +163,20 @@ export default function FeedClient({
   // posts" pill (X's way: the list never jumps under your finger).
   const [incoming, setIncoming] = useState<Post[]>([]);
   const postsRef = useRef<Post[] | null>(null);
+  const filterQueryRef = useRef(filterQuery);
+  // A new filter: its first page (the deep-linked post, if any, isn't pinned again).
+  const firstFilter = useRef(true);
+  useEffect(() => {
+    filterQueryRef.current = filterQuery;
+    if (firstFilter.current) {
+      firstFilter.current = false;
+      return;
+    }
+    setPosts(null);
+    setIncoming([]);
+    void loadPosts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterQuery]);
   useEffect(() => {
     postsRef.current = posts;
   }, [posts]);
@@ -159,7 +184,7 @@ export default function FeedClient({
     if (adminMode) return;
     const id = window.setInterval(async () => {
       if (document.visibilityState !== "visible" || !postsRef.current) return;
-      const body = await getJson<{ posts?: Post[] }>("/api/posts");
+      const body = await getJson<{ posts?: Post[] }>(`/api/posts?${filterQueryRef.current}`);
       const current = postsRef.current;
       if (!body?.posts || !current) return;
       const known = new Set(current.map((p) => p.id));
@@ -256,11 +281,20 @@ export default function FeedClient({
       setComposerError(t("photosStillUploading"));
       return;
     }
+    // Shared work is photos first; other posts take up to 4.
+    if (postKind === "showcase" && photoUrls.length === 0) {
+      setComposerError(t("workNeedsPhoto"));
+      return;
+    }
+    if (postKind !== "showcase" && photoUrls.length > MAX_POST_PHOTOS) {
+      setComposerError(t("photosMax", { max: MAX_POST_PHOTOS }));
+      return;
+    }
     setPosting(true);
     const res = await request("/api/posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ caption: caption.trim(), kind, postedAs: selectedIdentity, photoUrls }),
+      body: JSON.stringify({ caption: caption.trim(), kind: postKind, postedAs: selectedIdentity, photoUrls }),
     });
     const body = (await res?.json().catch(() => ({}))) ?? {};
     setPosting(false);
@@ -409,8 +443,8 @@ export default function FeedClient({
         {!adminMode &&
           (intro ? (
             <div>
-              <h2 className="font-display text-xl font-bold">{tDiscover("latestPosts")}</h2>
-              <p className="text-sm text-muted mt-1">{t("subtitle")}</p>
+              <h2 className="font-display text-xl font-bold">{t("exploreTitle")}</h2>
+              <p className="text-sm text-muted mt-1">{t("exploreSubtitle")}</p>
             </div>
           ) : (
             <div>
@@ -418,6 +452,8 @@ export default function FeedClient({
               <p className="text-sm text-muted mt-1">{t("subtitle")}</p>
             </div>
           ))}
+
+        {!adminMode && <ExploreFilters categories={categories} category={category} onCategory={setCategory} view={view} onView={setView} />}
 
         <div
           id={FEED_POSTS_ID}
@@ -431,7 +467,7 @@ export default function FeedClient({
             selectedProfileId={selectedIdentity?.profileId ?? null}
             onSelectIdentity={(profileId) => setSelectedIdentity({ profileId })}
             avatarUrl={selectedIdentityOption?.photoUrl ?? null}
-            kind={kind}
+            kind={postKind}
             onKind={setKind}
             caption={caption}
             onCaption={setCaption}

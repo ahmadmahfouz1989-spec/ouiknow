@@ -8,7 +8,7 @@ import { getJson, request } from "@/lib/request";
 
 type MyPost = {
   id: string;
-  kind: "looking_for" | "offering";
+  kind: "looking_for" | "offering" | "showcase";
   caption: string;
   status: "open" | "closed";
   created_at: string;
@@ -118,7 +118,7 @@ export default function MyPostsCard({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap mb-1">
                 <span className={ui.badge(post.kind === "looking_for" ? "secondary" : "accent")}>
-                  {tFeed(post.kind === "looking_for" ? "kindLookingFor" : "kindOffering")}
+                  {tFeed(post.kind === "looking_for" ? "kindLookingFor" : post.kind === "showcase" ? "kindWork" : "kindOffering")}
                 </span>
                 {post.status === "closed" && <span className={ui.badge("secondary")}>{t("postClosed")}</span>}
                 <span className="text-xs text-muted">{formatRelative(post.created_at, locale, tFeed("justNow"))}</span>

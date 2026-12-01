@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import AvatarIllustration from "@/components/illustrations/avatar-illustration";
-import type { PostWork } from "@/lib/posts";
+import type { PostBusiness, PostCategory, PostWork } from "@/lib/posts";
 
 export type Post = {
   id: string;
   user_id: string;
-  kind: "looking_for" | "offering";
+  kind: "looking_for" | "offering" | "showcase";
   caption: string;
   created_at: string;
   author: { fullName: string; profileId: string | null; photoUrl: string | null } | null;
@@ -21,6 +21,9 @@ export type Post = {
   // A shared work project's photos -- null for ordinary posts, and for
   // viewers who can't see that profile's work.
   work: PostWork | null;
+  /** Explore: the post's service, and the business page it was posted from. */
+  category?: PostCategory | null;
+  business?: PostBusiness | null;
 };
 
 export type Reply = {

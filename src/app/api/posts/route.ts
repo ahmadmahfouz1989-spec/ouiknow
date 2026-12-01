@@ -4,8 +4,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveUser } from "@/lib/session";
 import { containsContactInfo } from "@/lib/content-filter";
-import { MAX_POST_PHOTOS, isOwnPostPhoto } from "@/lib/post-photos";
-import { resolvePostAuthors, decoratePosts, POST_FEED_COLUMNS } from "@/lib/posts";
+import { MAX_POST_PHOTOS, MAX_WORK_PHOTOS, isOwnPostPhoto } from "@/lib/post-photos";
+import { resolvePostAuthors, decoratePosts, postContext, POST_FEED_COLUMNS } from "@/lib/posts";
 import { reportMetaEvent } from "@/lib/meta-capi";
 
 const PAGE_SIZE = 20;
@@ -13,7 +13,7 @@ const PROFILE_REQUIRED = "Create a profile before posting, so people can see who
 
 const createSchema = z.object({
   caption: z.string().trim().min(1).max(500),
-  kind: z.enum(["looking_for", "offering"]),
+  kind: z.enum(["looking_for", "offering", "showcase"]),
   // Which of the caller's profiles the post shows as. Required: people
   // without a profile can't post (they showed up as "Someone"). Kept
   // nullable in the schema so an old client gets the clear "create a
@@ -21,7 +21,7 @@ const createSchema = z.object({
   // src/lib/post-identities.ts for how the client learns what's eligible.
   postedAs: z.object({ profileId: z.string().uuid() }).nullable().optional(),
   // Photos already uploaded through /api/post-photos (checked below).
-  photoUrls: z.array(z.string().url().max(500)).max(MAX_POST_PHOTOS).default([]),
+  photoUrls: z.array(z.string().url().max(500)).max(MAX_WORK_PHOTOS).default([]),
 });
 
 export async function GET(request: Request) {
@@ -35,6 +35,10 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const before = searchParams.get("before"); // created_at cursor for "load more"
   const mine = searchParams.get("mine") === "1";
+  // Explore's filters: one service (category slug), and work (shared work
+  // and offers) or requests ("looking for").
+  const categorySlug = searchParams.get("category");
+  const view = searchParams.get("view");
 
   let query = supabase
     .from("posts")
@@ -48,6 +52,13 @@ export async function GET(request: Request) {
   query = mine ? query.eq("user_id", user.id) : query.eq("status", "open");
 
   if (before) query = query.lt("created_at", before);
+  if (!mine && view === "work") query = query.in("kind", ["showcase", "offering"]);
+  if (!mine && view === "requests") query = query.eq("kind", "looking_for");
+  if (!mine && categorySlug && /^[a-z]{2,30}$/.test(categorySlug)) {
+    const { data: category } = await supabase.from("categories").select("id").eq("slug", categorySlug).maybeSingle();
+    if (!category) return NextResponse.json({ posts: [], nextCursor: null });
+    query = query.eq("category_id", category.id);
+  }
 
   const { data: posts, error } = await query;
   if (error) {
@@ -84,6 +95,10 @@ export async function POST(request: Request) {
     );
   }
 
+  // Shared work is photos first (1 to 10); other posts take up to 4.
+  if (parsed.data.kind === "showcase" ? parsed.data.photoUrls.length === 0 : parsed.data.photoUrls.length > MAX_POST_PHOTOS) {
+    return NextResponse.json({ error: parsed.data.kind === "showcase" ? "Add at least one photo of your work" : `Up to ${MAX_POST_PHOTOS} photos`, code: "photos" }, { status: 400 });
+  }
   if (parsed.data.photoUrls.some((url) => !isOwnPostPhoto(url, user.id))) {
     return NextResponse.json({ error: "Add the photos again" }, { status: 400 });
   }
@@ -120,7 +135,7 @@ export async function POST(request: Request) {
   const { data: post, error } = await supabase
     .from("posts")
     .insert(insertPayload)
-    .select("id, user_id, kind, caption, created_at, posted_as_generic_profile_id, photo_urls")
+    .select("id, user_id, kind, caption, created_at, posted_as_generic_profile_id, photo_urls, category_id, business_id")
     .single();
 
   if (error) {
@@ -130,7 +145,7 @@ export async function POST(request: Request) {
   await reportMetaEvent("CreatePost", { user: { id: user.id, email: user.email, phone: user.phone }, params: { content_type: post.kind } });
 
   return NextResponse.json(
-    { post: { ...post, author: (await resolvePostAuthors([post])).get(post.id) ?? null, likeCount: 0, likedByMe: false, replyCount: 0, featured: false, isMine: true } },
+    { post: { ...post, author: (await resolvePostAuthors([post])).get(post.id) ?? null, ...(await postContext([post])).get(post.id), likeCount: 0, likedByMe: false, replyCount: 0, featured: false, isMine: true } },
     { status: 201 },
   );
 }

@@ -1012,17 +1012,29 @@ isOneToOne: false
                   ]
                 },"posts": {
                   Row: {
-                    "caption": string,"created_at": string,"expires_at": string,"id": string,"kind": string,"photo_urls": (string)[],"posted_as_generic_profile_id": string | null,"posted_as_nanny_profile_id": string | null,"posted_as_parent_profile_id": string | null,"status": string,"updated_at": string,"user_id": string,"work_project_id": string | null
+                    "business_id": string | null,"caption": string,"category_id": string | null,"created_at": string,"expires_at": string,"id": string,"kind": string,"photo_urls": (string)[],"posted_as_generic_profile_id": string | null,"posted_as_nanny_profile_id": string | null,"posted_as_parent_profile_id": string | null,"status": string,"updated_at": string,"user_id": string,"work_project_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "caption": string,"created_at"?: string,"expires_at"?: string,"id"?: string,"kind": string,"photo_urls"?: (string)[],"posted_as_generic_profile_id"?: string | null,"posted_as_nanny_profile_id"?: string | null,"posted_as_parent_profile_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id": string,"work_project_id"?: string | null
+                    "business_id"?: string | null,"caption": string,"category_id"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"kind": string,"photo_urls"?: (string)[],"posted_as_generic_profile_id"?: string | null,"posted_as_nanny_profile_id"?: string | null,"posted_as_parent_profile_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id": string,"work_project_id"?: string | null
                   }
                   Update: {
-                    "caption"?: string,"created_at"?: string,"expires_at"?: string,"id"?: string,"kind"?: string,"photo_urls"?: (string)[],"posted_as_generic_profile_id"?: string | null,"posted_as_nanny_profile_id"?: string | null,"posted_as_parent_profile_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string,"work_project_id"?: string | null
+                    "business_id"?: string | null,"caption"?: string,"category_id"?: string | null,"created_at"?: string,"expires_at"?: string,"id"?: string,"kind"?: string,"photo_urls"?: (string)[],"posted_as_generic_profile_id"?: string | null,"posted_as_nanny_profile_id"?: string | null,"posted_as_parent_profile_id"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string,"work_project_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "posts_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "posts_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "posts_posted_as_generic_profile_id_fkey"
       columns: ["posted_as_generic_profile_id"]
 isOneToOne: false

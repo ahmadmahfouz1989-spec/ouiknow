@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { shrinkImage } from "@/lib/shrink-image";
 import { request } from "@/lib/request";
 import type { PostIdentityOption } from "@/lib/post-identities";
+import { MAX_POST_PHOTOS, MAX_WORK_PHOTOS, type PostKind } from "@/lib/post-photos";
 import { Link } from "@/i18n/navigation";
 import { ui } from "@/lib/ui";
 import { Avatar } from "./feed-shared";
@@ -32,8 +33,8 @@ export default function PostComposer({
   selectedProfileId: string | null;
   onSelectIdentity: (profileId: string) => void;
   avatarUrl: string | null;
-  kind: "looking_for" | "offering";
-  onKind: (kind: "looking_for" | "offering") => void;
+  kind: PostKind;
+  onKind: (kind: PostKind) => void;
   caption: string;
   onCaption: (value: string) => void;
   error: string | null;
@@ -55,6 +56,10 @@ export default function PostComposer({
 
   // Posting needs a profile (the post shows as one of them), so someone
   // without one is sent to make one instead of getting a box that can't post.
+  const selected = identities?.find((i) => i.profileId === selectedProfileId) ?? null;
+  const canShowcase = selected?.role === "provider";
+  const placeholder = kind === "showcase" ? "placeholderWork" : kind === "looking_for" ? "placeholderNeed" : "placeholderOffer";
+
   if (identities?.length === 0) {
     return (
       <div className="flex items-center gap-3 p-4 border-b border-border">
@@ -71,7 +76,13 @@ export default function PostComposer({
     <div className="flex gap-3 p-4 border-b border-border">
       <Avatar photoUrl={avatarUrl} size={44} className="mt-0.5" />
       <div className="flex-1 min-w-0 flex flex-col gap-2">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {/* Explore: providers and businesses share their work, with photos. */}
+          {canShowcase && (
+            <button type="button" onClick={() => onKind("showcase")} aria-pressed={kind === "showcase"} className={ui.pill(kind === "showcase")}>
+              {t("composeWork")}
+            </button>
+          )}
           <button type="button" onClick={() => onKind("looking_for")} aria-pressed={kind === "looking_for"} className={ui.pill(kind === "looking_for")}>
             {t("composeNeed")}
           </button>
@@ -85,12 +96,13 @@ export default function PostComposer({
           className="w-full resize-none border-none bg-transparent text-[15px] text-ink placeholder:text-muted/65 focus:outline-none"
           rows={2}
           maxLength={500}
-          placeholder={t(kind === "looking_for" ? "placeholderNeed" : "placeholderOffer")}
-          aria-label={t(kind === "looking_for" ? "placeholderNeed" : "placeholderOffer")}
+          placeholder={t(placeholder)}
+          aria-label={t(placeholder)}
           value={caption}
           onChange={(e) => onCaption(e.target.value)}
         />
-        <ComposerPhotos key={photosKey} onChange={onPhotos} />
+        <ComposerPhotos key={photosKey} onChange={onPhotos} max={kind === "showcase" ? MAX_WORK_PHOTOS : MAX_PHOTOS} />
+        {kind === "showcase" && <p className="text-xs text-muted">{t("workHint")}</p>}
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex items-center justify-end gap-3">
           {/* Which of your profiles the post shows as -- only a choice
@@ -120,7 +132,7 @@ export default function PostComposer({
   );
 }
 
-const MAX_PHOTOS = 4;
+const MAX_PHOTOS = MAX_POST_PHOTOS;
 type PickedPhoto = { id: string; preview: string; url: string | null; failed: boolean };
 
 /**
@@ -128,7 +140,7 @@ type PickedPhoto = { id: string; preview: string; url: string | null; failed: bo
  * camera. Each is shrunk on the phone, then uploaded at once, so sending the
  * post is quick; a small preview shows each, with a way to remove it.
  */
-function ComposerPhotos({ onChange }: { onChange: (urls: string[], uploading: boolean) => void }) {
+function ComposerPhotos({ onChange, max: MAX_PHOTOS }: { onChange: (urls: string[], uploading: boolean) => void; max: number }) {
   const t = useTranslations("Feed");
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [error, setError] = useState<string | null>(null);

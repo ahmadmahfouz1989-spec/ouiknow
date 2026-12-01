@@ -39,9 +39,17 @@ export default function PostCard({
   const [likePop, setLikePop] = useState(0);
   const locale = useLocale();
 
+  // Posted from a company's or organization's service: the business, with its logo and page.
+  const business = post.business ?? null;
+  const contactHref = !post.isMine && !adminMode && post.kind !== "looking_for" && post.author?.profileId ? `/u/${post.author.profileId}` : null;
+
   return (
     <article id={`post-${post.id}`} className="flex gap-3 p-4 scroll-mt-6">
-      {post.author?.profileId ? (
+      {business ? (
+        <Link href={`/b/${business.id}`} aria-label={business.name} className="shrink-0 self-start">
+          <Avatar photoUrl={business.logoUrl} name={business.name} size={44} className="mt-0.5 rounded-xl!" />
+        </Link>
+      ) : post.author?.profileId ? (
         <Link href={`/u/${post.author.profileId}`} aria-label={post.author.fullName} className="shrink-0 self-start">
           <Avatar photoUrl={post.author.photoUrl} name={post.author.fullName} size={44} className="mt-0.5" />
         </Link>
@@ -51,7 +59,12 @@ export default function PostCard({
 
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <div className="flex items-center gap-1.5 flex-wrap text-[15px]">
-          {post.author?.profileId ? (
+          {business ? (
+            <Link href={`/b/${business.id}`} className="inline-flex items-center gap-1 font-semibold text-ink hover:underline" dir="auto">
+              {business.name}
+              {post.featured && <VerifiedCheck label={t("featuredBadge")} />}
+            </Link>
+          ) : post.author?.profileId ? (
             <Link href={`/u/${post.author.profileId}`} className="inline-flex items-center gap-1 font-semibold text-ink hover:underline">
               {post.author.fullName}
               {post.featured && <VerifiedCheck label={t("featuredBadge")} />}
@@ -59,9 +72,10 @@ export default function PostCard({
           ) : (
             <span className="font-semibold text-ink">{post.author?.fullName ?? t("someone")}</span>
           )}
-          <span className={ui.badge(post.kind === "looking_for" ? "secondary" : "accent") + " py-0!"}>
-            {t(post.kind === "looking_for" ? "kindLookingFor" : "kindOffering")}
+          <span className={ui.badge(post.kind === "looking_for" ? "secondary" : post.kind === "showcase" ? "success" : "accent") + " py-0!"}>
+            {t(post.kind === "looking_for" ? "kindLookingFor" : post.kind === "showcase" ? "kindWork" : "kindOffering")}
           </span>
+          {post.category && <span className="text-muted">{locale === "ar" ? post.category.name_ar : post.category.name_en}</span>}
           <span className="text-muted">·</span>
           <span className="text-muted">{formatRelative(post.created_at, locale, t("justNow"))}</span>
 
@@ -135,6 +149,12 @@ export default function PostCard({
             <HeartIcon key={likePop} className={`h-[18px] w-[18px] ${likePop && post.likedByMe ? "pop" : ""}`} fill={post.likedByMe ? "currentColor" : "none"} />
             <span className="text-sm">{post.likeCount > 0 ? post.likeCount : ""}</span>
           </button>
+          {/* Explore: straight to the profile, where they message, call or ask for a quote. */}
+          {contactHref && (
+            <Link href={contactHref} className="text-sm font-semibold text-accent hover:underline">
+              {t("contact")}
+            </Link>
+          )}
         </div>
 
         {children}
@@ -195,17 +215,21 @@ function PostPhotos({ urls, label, closeLabel }: { urls: string[]; label: string
   return (
     <>
       <div className={`mt-2 grid gap-0.5 overflow-hidden rounded-2xl border border-border ${urls.length > 1 ? "grid-cols-2" : ""}`}>
-        {urls.map((url, i) => (
+        {/* Shared work can have up to 10: four tiles, "+N" on the last, all in the viewer. */}
+        {urls.slice(0, 4).map((url, i, shown) => (
           <button
             key={url}
             type="button"
             onClick={() => setOpen(i)}
             aria-label={label}
             className={`relative block bg-surface-sunken ${
-              urls.length === 1 ? "aspect-[4/3]" : urls.length === 3 && i === 0 ? "row-span-2 aspect-auto" : "aspect-square"
+              shown.length === 1 ? "aspect-[4/3]" : shown.length === 3 && i === 0 ? "row-span-2 aspect-auto" : "aspect-square"
             }`}
           >
             <Image src={url} alt="" fill unoptimized={!canOptimize(url)} sizes="(max-width: 640px) 50vw, 300px" className="object-cover" />
+            {i === 3 && urls.length > 4 && (
+              <span className="absolute inset-0 grid place-items-center bg-black/45 text-xl font-semibold text-white">+{urls.length - 4}</span>
+            )}
           </button>
         ))}
       </div>
