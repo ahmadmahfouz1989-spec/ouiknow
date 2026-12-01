@@ -122,7 +122,9 @@
     "actionAnnouncement": "اقرأ الرسالة",
     "profile_edited_live": "{name} عدّل ملفه المنشور. راجع التعديل",
     "errand_status_auto_offline": "فوّتت كذا طلب ورا بعض، فصرت مش متاح: السائقين المتاحين بينسألوا أوّل. رجّع شغّلها لمّا تكون جاهز",
-    "emptyHint": "الردود والعروض وأخبار طلباتك بتطلع هون."
+    "emptyHint": "الردود والعروض وأخبار طلباتك بتطلع هون.",
+    "specialization_approved": "انضاف «{name}» على {category} وعلى ملفك",
+    "specialization_rejected": "ما قدرنا نزيد «{name}» على {category}"
   },
   "Push": {
     "title": "الإشعارات الفورية",
@@ -1213,7 +1215,35 @@
     "flashPushed": "الإشعار وصل على {sent} جهاز ({failed} ما وصل)",
     "flashTooShort": "اكتب الخبر أول.",
     "flashError": "ما زبط. جرّب مرة تانية.",
-    "flashPushOff": "الإشعارات مش مفعّلة عالسيرفر."
+    "flashPushOff": "الإشعارات مش مفعّلة عالسيرفر.",
+    "navSpecializations": "الاختصاصات",
+    "specTitle": "الاختصاصات",
+    "specDescription": "طلبات مقدّمي الخدمة لاختصاص مش موجود، والاختصاصات الفرعية لكل خدمة.",
+    "specWaiting": "بانتظار المراجعة ({count})",
+    "specNoneWaiting": "ما في طلبات بالانتظار.",
+    "specListTitle": "الاختصاصات الفرعية",
+    "specCategory": "الخدمة",
+    "specNoSubs": "ما في اختصاصات فرعية لهالخدمة بعد.",
+    "specReviewed": "تمّت مراجعتها مؤخراً",
+    "specApprovedAs": "انضافت باسم {name}",
+    "specRejected": "انرفضت",
+    "specNameEn": "الاسم بالإنكليزي",
+    "specNameAr": "الاسم بالعربي",
+    "specApprove": "زيدها على {category}",
+    "specReject": "ارفض",
+    "specOrSame": "أو هي نفسها:",
+    "specLink": "استعمل هيدي",
+    "specSave": "احفظ",
+    "specCancel": "إلغاء",
+    "specHidden": "مخفية",
+    "specUp": "لفوق",
+    "specDown": "لتحت",
+    "specRename": "غيّر الاسم",
+    "specShow": "أظهر",
+    "specHide": "خبّي",
+    "specAddTitle": "زيد اختصاص فرعي",
+    "specAdd": "زيد",
+    "specError": "ما زبطت. جرّب مرة تانية."
   },
   "NannyOnboarding": {
     "editTitle": "تعديل ملفك الشخصي",
@@ -3281,5 +3311,17 @@
   "FlashNews": {
     "label": "عاجل",
     "hide": "إخفاء"
+  },
+  "Specializations": {
+    "cantFind": "ما لقيت اختصاصك؟ اقترحه",
+    "whatIsIt": "شو بتشتغل؟",
+    "placeholder": "مثلاً: صيانة مسابح",
+    "hint": "منراجعه ومنزيده عاللائحة، وبينضاف على ملفك تلقائياً ومنخبرك.",
+    "send": "ابعت",
+    "sending": "عم يبعت…",
+    "cancel": "إلغاء",
+    "sent": "شكراً! منراجعه ومنخبرك.",
+    "error": "ما انبعت. جرّب مرة تانية.",
+    "limit": "عندك كم اقتراح بالانتظار. منرجعلك قريباً."
   }
 }

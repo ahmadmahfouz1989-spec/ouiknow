@@ -25,7 +25,8 @@ import { useRouter } from "@/i18n/navigation";
 // Each category's form pair is registered here -- also needs a schema
 // pair in CATEGORY_SCHEMAS (src/app/api/generic-profile/route.ts) and a
 // CATEGORY_SLUGS entry (src/lib/category-slugs.ts) before it's reachable at all.
-const FORMS: Record<string, { provider: typeof NursingProviderForm; seeker: typeof NursingSeekerForm }> = {
+type FormProps = { categorySlug: string; initialProfile: ExistingProfile; onBack?: () => void; subcategories?: string[] };
+const FORMS: Record<string, { provider: React.ComponentType<FormProps>; seeker: React.ComponentType<FormProps> }> = {
   nanny: { provider: NannyProviderForm, seeker: NannySeekerForm },
   nursing: { provider: NursingProviderForm, seeker: NursingSeekerForm },
   tutoring: { provider: TutoringProviderForm, seeker: TutoringSeekerForm },
@@ -55,7 +56,10 @@ export default function CategoryOnboardingClient({
   accountContactPhone,
   initialRole,
   startRole = null,
+  subcategories = [],
 }: {
+  /** The category's live subcategories (lib/subcategories.ts), for forms that pick from them. */
+  subcategories?: string[];
   // Already answered elsewhere (the welcome question): claim this side on
   // arrival rather than showing the "looking or offering?" choice.
   startRole?: "seeker" | "provider" | null;
@@ -184,7 +188,7 @@ export default function CategoryOnboardingClient({
     return (
       <>
         {carriedNote(provider)}
-        <ProviderForm categorySlug={categorySlug} initialProfile={provider} onBack={submitted(provider) ? undefined : () => changeRole("provider")} />
+        <ProviderForm categorySlug={categorySlug} subcategories={subcategories} initialProfile={provider} onBack={submitted(provider) ? undefined : () => changeRole("provider")} />
       </>
     );
   }
@@ -193,7 +197,7 @@ export default function CategoryOnboardingClient({
     return (
       <>
         {carriedNote(seeker)}
-        <SeekerForm categorySlug={categorySlug} initialProfile={seeker} onBack={submitted(seeker) ? undefined : () => changeRole("seeker")} />
+        <SeekerForm categorySlug={categorySlug} subcategories={subcategories} initialProfile={seeker} onBack={submitted(seeker) ? undefined : () => changeRole("seeker")} />
       </>
     );
   }

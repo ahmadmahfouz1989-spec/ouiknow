@@ -11,7 +11,7 @@ import FieldLabel from "@/components/onboarding/field-label";
 import SectionHeading from "@/components/onboarding/section-heading";
 import LocationPicker from "@/components/onboarding/location-picker";
 import { DAYS } from "@/lib/validation/profile";
-import { TRADES, URGENCIES, maintenanceSeekerSchema } from "@/lib/validation/maintenance";
+import { URGENCIES, maintenanceSeekerSchema } from "@/lib/validation/maintenance";
 import BudgetField, { budgetPayload, budgetState, type BudgetState } from "@/components/onboarding/budget-field";
 import { CATEGORY_RATE_UNITS } from "@/lib/validation/rate";
 import { ui } from "@/lib/ui";
@@ -86,10 +86,13 @@ export default function MaintenanceSeekerForm({
   categorySlug,
   initialProfile,
   onBack,
+  subcategories = [],
 }: {
   categorySlug: string;
   initialProfile: ExistingProfile | null;
   onBack?: () => void;
+  /** Home maintenance's live trades (lib/subcategories.ts). */
+  subcategories?: string[];
 }) {
   const t = useTranslations("MaintenanceSeekerOnboarding");
   const tw = useTranslations("Wizard");
@@ -208,9 +211,9 @@ export default function MaintenanceSeekerForm({
         <SectionHeading>{t("section2Title")}</SectionHeading>
         <FieldLabel field="tradesNeeded" errors={fieldErrors}>{t("tradesNeeded")}</FieldLabel>
         <div className="flex flex-wrap gap-2">
-          {TRADES.map((trade) => (
+          {[...subcategories, ...form.tradesNeeded.filter((x) => !subcategories.includes(x))].map((trade) => (
             <button type="button" key={trade} onClick={() => toggle("tradesNeeded", trade)} aria-pressed={form.tradesNeeded.includes(trade)} className={ui.pill(form.tradesNeeded.includes(trade))}>
-              {tTrade(trade)}
+              {tTrade(trade as never)}
             </button>
           ))}
         </div>

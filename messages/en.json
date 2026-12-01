@@ -122,7 +122,9 @@
     "actionAnnouncement": "Read the message",
     "profile_edited_live": "{name} edited their live profile. Check the change",
     "errand_status_auto_offline": "You missed several requests in a row, so you're set to Offline: riders who are Available are asked first. Switch back when you're ready",
-    "emptyHint": "Replies, offers and updates on your orders will show up here."
+    "emptyHint": "Replies, offers and updates on your orders will show up here.",
+    "specialization_approved": "“{name}” was added to {category} and to your profile",
+    "specialization_rejected": "We couldn't add “{name}” to {category}"
   },
   "Push": {
     "title": "Push notifications",
@@ -1213,7 +1215,35 @@
     "flashPushed": "notification reached {sent} devices ({failed} failed)",
     "flashTooShort": "Write the news first.",
     "flashError": "That didn't work. Try again.",
-    "flashPushOff": "Notifications aren't set up on the server."
+    "flashPushOff": "Notifications aren't set up on the server.",
+    "navSpecializations": "Specializations",
+    "specTitle": "Specializations",
+    "specDescription": "Providers' requests for a specialization that isn't listed, and every category's subcategories.",
+    "specWaiting": "Waiting for review ({count})",
+    "specNoneWaiting": "No requests waiting.",
+    "specListTitle": "Subcategories",
+    "specCategory": "Category",
+    "specNoSubs": "This category has no subcategories yet.",
+    "specReviewed": "Recently reviewed",
+    "specApprovedAs": "added as {name}",
+    "specRejected": "turned down",
+    "specNameEn": "English name",
+    "specNameAr": "Arabic name",
+    "specApprove": "Add to {category}",
+    "specReject": "Turn down",
+    "specOrSame": "Or it's the same as:",
+    "specLink": "Use this one",
+    "specSave": "Save",
+    "specCancel": "Cancel",
+    "specHidden": "hidden",
+    "specUp": "Move up",
+    "specDown": "Move down",
+    "specRename": "Rename",
+    "specShow": "Show",
+    "specHide": "Hide",
+    "specAddTitle": "Add a subcategory",
+    "specAdd": "Add",
+    "specError": "That didn't work. Try again."
   },
   "NannyOnboarding": {
     "editTitle": "Edit your profile",
@@ -3281,5 +3311,17 @@
   "FlashNews": {
     "label": "Flash news",
     "hide": "Hide"
+  },
+  "Specializations": {
+    "cantFind": "Can't find yours? Suggest it",
+    "whatIsIt": "What do you do?",
+    "placeholder": "For example: Pool maintenance",
+    "hint": "We'll review it and add it to the list. It goes on your profile automatically and we'll let you know.",
+    "send": "Send",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Thanks! We'll review it and let you know.",
+    "error": "That didn't send. Try again.",
+    "limit": "You have a few suggestions waiting already. We'll get back to you soon."
   }
 }

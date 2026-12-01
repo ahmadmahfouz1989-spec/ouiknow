@@ -9,17 +9,16 @@ import { ui } from "@/lib/ui";
 import { request } from "@/lib/request";
 import LocationPicker from "@/components/onboarding/location-picker";
 import OrderPhotos, { type OrderPhoto } from "@/components/orders/order-photos";
-import { TRADES, type Trade } from "@/lib/validation/maintenance";
 
 type Place = { governorateId: string | null; districtId: string | null; areaId: string | null; detail: string };
 
 /** A repair job asking for quotes: trade, what's wrong, photos, where, when. */
-export default function QuoteForm({ needsName, initialTrade }: { needsName: boolean; initialTrade: Trade | null }) {
+export default function QuoteForm({ needsName, initialTrade, trades }: { needsName: boolean; initialTrade: string | null; trades: string[] }) {
   const t = useTranslations("Orders");
   const errorText = useOrderErrorText();
   const tTrades = useTranslations("Trades");
   const router = useRouter();
-  const [trade, setTrade] = useState<Trade | null>(initialTrade);
+  const [trade, setTrade] = useState<string | null>(initialTrade);
   const [description, setDescription] = useState("");
   const [photos, setPhotos] = useState<OrderPhoto[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -90,9 +89,9 @@ export default function QuoteForm({ needsName, initialTrade }: { needsName: bool
       <section className="flex flex-col gap-2">
         <span className={ui.label}>{t("trade")}</span>
         <div className="flex flex-wrap gap-2">
-          {TRADES.map((s) => (
+          {trades.map((s) => (
             <button key={s} type="button" aria-pressed={trade === s} className={ui.pill(trade === s)} onClick={() => setTrade(s)}>
-              {tTrades(s)}
+              {tTrades(s as never)}
             </button>
           ))}
         </div>

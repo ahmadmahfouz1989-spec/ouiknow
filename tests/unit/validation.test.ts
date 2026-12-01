@@ -72,7 +72,8 @@ describe("profile validation", () => {
     const workerResult = maintenanceProviderSchema.safeParse(worker);
     expect(workerResult.success, JSON.stringify(workerResult.error?.issues)).toBe(true);
     expect(maintenanceProviderSchema.safeParse({ ...worker, trades: [] }).success).toBe(false);
-    expect(maintenanceProviderSchema.safeParse({ ...worker, trades: ["astronaut"] }).success).toBe(false);
+    // Which trades exist is the database's list (checked by the API); here only their shape.
+    expect(maintenanceProviderSchema.safeParse({ ...worker, trades: ["Not a trade!"] }).success).toBe(false);
 
     const request = {
       fullName: "Test Person", locationId: LOCATION, districtId: DISTRICT, locationDetail: "Hamra",

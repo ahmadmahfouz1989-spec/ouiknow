@@ -11,6 +11,7 @@ import { ui } from "@/lib/ui";
 import VerifiedCheck from "@/components/verified-check";
 import { getCategories } from "@/lib/categories";
 import { searchServices } from "@/lib/service-search";
+import { allSubcategories } from "@/lib/subcategories";
 
 /**
  * Results for Home's search box: people offering, people looking, and
@@ -45,7 +46,7 @@ export default async function SearchPage({
   const results = query ? await search(query, region, user?.id ?? null, locale) : null;
   // The services the words name ("plumber" -> Home Maintenance's plumbers),
   // so a search leads somewhere even before anyone's profile matches.
-  const services = query ? searchServices(query, await getCategories(), locale) : [];
+  const services = query ? searchServices(query, await getCategories(), locale, await allSubcategories()) : [];
   const total = results ? results.offering.length + results.seeking.length + results.posts.length : 0;
   const widen = `/search?${new URLSearchParams({ q: query, all: "1" })}`;
   const narrow = `/search?${new URLSearchParams({ q: query })}`;

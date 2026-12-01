@@ -12,7 +12,8 @@ import SectionHeading from "@/components/onboarding/section-heading";
 import LocationPicker from "@/components/onboarding/location-picker";
 import DistrictCoverage from "@/components/onboarding/district-coverage";
 import { DAYS } from "@/lib/validation/profile";
-import { TRADES, maintenanceProviderSchema } from "@/lib/validation/maintenance";
+import SuggestSpecialization from "@/components/suggest-specialization";
+import { maintenanceProviderSchema } from "@/lib/validation/maintenance";
 import RateField, { EMPTY_RATE, ratePayload, rateState, type RateState } from "@/components/onboarding/rate-field";
 import IdDocumentField from "@/components/onboarding/id-document-field";
 import { CATEGORY_RATE_UNITS } from "@/lib/validation/rate";
@@ -102,10 +103,13 @@ export default function MaintenanceProviderForm({
   categorySlug,
   initialProfile,
   onBack,
+  subcategories = [],
 }: {
   categorySlug: string;
   initialProfile: ExistingProfile | null;
   onBack?: () => void;
+  /** Home maintenance's live trades (lib/subcategories.ts). */
+  subcategories?: string[];
 }) {
   const t = useTranslations("MaintenanceProviderOnboarding");
   const tw = useTranslations("Wizard");
@@ -233,12 +237,13 @@ export default function MaintenanceProviderForm({
         <SectionHeading>{t("section2Title")}</SectionHeading>
         <FieldLabel field="trades" errors={fieldErrors}>{t("trades")}</FieldLabel>
         <div className="flex flex-wrap gap-2">
-          {TRADES.map((trade) => (
+          {[...subcategories, ...form.trades.filter((x) => !subcategories.includes(x))].map((trade) => (
             <button type="button" key={trade} onClick={() => toggle("trades", trade)} aria-pressed={form.trades.includes(trade)} className={ui.pill(form.trades.includes(trade))}>
-              {tTrade(trade)}
+              {tTrade(trade as never)}
             </button>
           ))}
         </div>
+        <SuggestSpecialization categorySlug={categorySlug} />
 
         <FieldLabel field="yearsExperience" errors={fieldErrors}>{t("yearsExperience")}</FieldLabel>
         <input type="number" min={0} step={1} className={ui.input} value={form.yearsExperience} onChange={(e) => update("yearsExperience", Number(e.target.value))} />

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isPhoneNumber, westernDigits } from "@/lib/phone-format";
 import { ERRAND_SERVICES, TIMINGS } from "@/lib/validation/errands";
-import { TRADES } from "@/lib/validation/maintenance";
+import { tradeCode } from "@/lib/validation/maintenance";
 
 // A Delivery & Errands order. Places are a district (required, it's what
 // decides who receives the order and how far they are) plus an optional
@@ -48,7 +48,8 @@ export const orderCreateSchema = z
   .object({
     // Delivery & Errands, or a Home Maintenance job asking for quotes.
     category: z.enum(["errands", "maintenance"]).default("errands"),
-    service: z.enum([...ERRAND_SERVICES, ...TRADES], "Choose a service"),
+    // A maintenance trade is checked against its subcategories by the route (and the database).
+    service: z.union([z.enum(ERRAND_SERVICES), tradeCode], "Choose a service"),
     description: z.string().trim().min(3, "Tell them a few words about it").max(1000, "That's too long"),
     // A district from the list, or a point on the map (the district is then
     // worked out from it).
@@ -90,8 +91,8 @@ export const orderCreateSchema = z
     fullName: z.string().trim().min(2, "Enter your name").max(80, "Name is too long").optional(),
   })
   .superRefine((o, ctx) => {
-    const trades = TRADES as readonly string[];
-    if ((o.category === "maintenance") !== trades.includes(o.service)) {
+    const errand = (ERRAND_SERVICES as readonly string[]).includes(o.service);
+    if ((o.category === "errands") !== errand) {
       ctx.addIssue({ code: "custom", path: ["service"], message: "Choose a service" });
     }
     if (o.category === "maintenance" && o.providerProfileId) {

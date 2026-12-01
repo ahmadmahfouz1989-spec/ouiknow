@@ -18,6 +18,7 @@ import { mustVerifyPhone } from "@/lib/phone-gate";
 import { notifyAdminsOfPendingReview, providerStatusAfterEdit } from "@/lib/admin/pending-review";
 import { removeProfilePhotoIfUnused, storageOwnPathFromPublicUrl } from "@/lib/storage-cleanup";
 import { asAttributes } from "@/lib/attributes";
+import { allowedSubcategorySlugs, subcategoryAttributes } from "@/lib/subcategories";
 import type { Json } from "@/lib/supabase/database.types";
 import { reportMetaEvent } from "@/lib/meta-capi";
 
@@ -118,6 +119,25 @@ async function upsertGenericProfile(request: Request, mode: "create" | "update")
     return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 });
   }
   const p = parsed.data as typeof parsed.data & { fullName: string; contactPhone?: string; locationId: string };
+
+  // Subcategories must be on the category's list (live ones, or one the
+  // profile already had before it was hidden).
+  const subKey = subcategoryAttributes(categorySlug)[role];
+  const picked = (p as Record<string, unknown>)[subKey];
+  if (Array.isArray(picked) && (categorySlug === "maintenance" || picked.length > 0)) {
+    const { data: existing } = await supabase
+      .from("generic_profiles")
+      .select("attributes")
+      .eq("user_id", user.id)
+      .eq("category_id", category.id)
+      .eq("role", role)
+      .maybeSingle();
+    const had = asAttributes(existing?.attributes)[subKey];
+    const allowed = await allowedSubcategorySlugs(categorySlug, Array.isArray(had) ? had.map(String) : []);
+    if (picked.some((code) => !allowed.has(String(code)))) {
+      return NextResponse.json({ error: { fieldErrors: { [subKey]: ["Pick from the list"] } } }, { status: 400 });
+    }
+  }
 
   // fullName/locationId are real generic_profiles columns; contactPhone is
   // shared per-account state on users; everything else lives in

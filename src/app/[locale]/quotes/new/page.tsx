@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { mustVerifyPhone } from "@/lib/phone-gate";
 import { createClient } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
-import { TRADES, type Trade } from "@/lib/validation/maintenance";
+import { subcategoriesOf } from "@/lib/subcategories";
 import QuoteForm from "./quote-form";
 
 /**
@@ -40,11 +40,12 @@ export default async function NewQuotePage({
     .limit(1)
     .maybeSingle();
 
-  const initialTrade = (TRADES as readonly string[]).includes(trade ?? "") ? (trade as Trade) : null;
+  const trades = (await subcategoriesOf("maintenance")).map((s) => s.slug);
+  const initialTrade = trades.includes(trade ?? "") ? trade! : null;
 
   return (
     <AppShell active="orders">
-      <QuoteForm needsName={!named && !account?.full_name} initialTrade={initialTrade} />
+      <QuoteForm needsName={!named && !account?.full_name} initialTrade={initialTrade} trades={trades} />
     </AppShell>
   );
 }

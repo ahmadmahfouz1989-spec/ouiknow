@@ -2,7 +2,7 @@ import en from "../../messages/en.json";
 import ar from "../../messages/ar.json";
 import type { Category } from "@/lib/categories";
 import { normalizeForSearch, searchAlternatives, searchWords } from "@/lib/profile-search";
-import { TRADES } from "@/lib/validation/maintenance";
+import type { Subcategory } from "@/lib/subcategories";
 import { ERRAND_SERVICES } from "@/lib/validation/errands";
 
 /**
@@ -18,7 +18,6 @@ type Entry = { slug: string; code: string | null; filter: boolean; text: string;
 // Which labels list each category's services, and whether its browse page
 // can show just that service (?service=).
 const SERVICE_LISTS: { slug: string; namespace: keyof typeof en; codes?: readonly string[]; filter: boolean }[] = [
-  { slug: "maintenance", namespace: "Trades", codes: TRADES, filter: true },
   { slug: "errands", namespace: "ErrandServices", codes: ERRAND_SERVICES, filter: true },
   { slug: "cleaning", namespace: "CleaningServices", filter: false },
   { slug: "beauty", namespace: "BeautyServices", filter: false },
@@ -26,7 +25,7 @@ const SERVICE_LISTS: { slug: string; namespace: keyof typeof en; codes?: readonl
   { slug: "tutoring", namespace: "Subjects", filter: false },
 ];
 
-function entries(categories: Category[]): Entry[] {
+function entries(categories: Category[], subcategories: Subcategory[]): Entry[] {
   const list: Entry[] = [];
   for (const c of categories) {
     if (c.status !== "live") continue;
@@ -50,6 +49,18 @@ function entries(categories: Category[]): Entry[] {
       list.push({ slug: s.slug, code, filter: s.filter, text: normalizeForSearch(`${code.replace(/_/g, " ")} ${e} ${a}`), label: { en: e, ar: a } });
     }
   }
+  // Subcategories from the database (Home maintenance's trades, and every newer category's).
+  for (const s of subcategories) {
+    if (!live.has(s.categorySlug) || s.status !== "live") continue;
+    list.push({
+      slug: s.categorySlug,
+      code: s.slug,
+      // Only these browse pages can show one service (?service=).
+      filter: s.categorySlug === "maintenance",
+      text: normalizeForSearch(`${s.slug.replace(/_/g, " ")} ${s.nameEn} ${s.nameAr}`),
+      label: { en: s.nameEn, ar: s.nameAr },
+    });
+  }
   return list;
 }
 
@@ -59,13 +70,13 @@ function matches(text: string, word: string) {
   return searchAlternatives(word).some((w) => words.some((t) => t.startsWith(w) || (w.length >= 4 && t.includes(w))));
 }
 
-export function searchServices(query: string, categories: Category[], locale: string, limit = 4): ServiceResult[] {
+export function searchServices(query: string, categories: Category[], locale: string, subcategories: Subcategory[] = [], limit = 4): ServiceResult[] {
   const words = searchWords(query);
   if (words.length === 0) return [];
   const names = new Map(categories.map((c) => [c.slug, locale === "ar" ? c.name_ar : c.name_en]));
   // Any word can name the service ("nurse Jounieh", "math teacher"); the
   // entries matching the most words come first.
-  const found = entries(categories)
+  const found = entries(categories, subcategories)
     .map((e) => ({ e, hits: words.filter((w) => w.length >= 3 && matches(e.text, w)).length }))
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits)

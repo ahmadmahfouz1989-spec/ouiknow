@@ -13,7 +13,7 @@ import RatingStars from "@/components/matches/rating-stars";
 import { isCategorySlug } from "@/lib/category-slugs";
 import { REGION_COOKIE } from "@/lib/region";
 import { browseProviders } from "@/lib/public-browse";
-import { TRADES } from "@/lib/validation/maintenance";
+import { subcategoriesOf } from "@/lib/subcategories";
 import { ERRAND_SERVICES } from "@/lib/validation/errands";
 import { ui } from "@/lib/ui";
 import BrowseFilters, { type RegionGroup } from "./browse-filters";
@@ -71,7 +71,8 @@ export default async function BrowsePage({ params, searchParams }: Props) {
   const cookieRegion = (await cookies()).get(REGION_COOKIE)?.value || "";
   const region = sp.region === "all" ? "" : (sp.region ?? cookieRegion);
   const page = Math.max(0, Number(sp.page) || 0);
-  const serviceCodes: readonly string[] = slug === "maintenance" ? TRADES : slug === "errands" ? ERRAND_SERVICES : [];
+  const serviceCodes: readonly string[] =
+    slug === "maintenance" ? (await subcategoriesOf("maintenance")).map((s) => s.slug) : slug === "errands" ? ERRAND_SERVICES : [];
   const service = serviceCodes.includes(sp.service ?? "") ? sp.service! : "";
   const serviceLabel = (code: string) => (slug === "maintenance" ? tTrades(code as "plumber") : tErrands(code as "delivery"));
   // Trust filters: languages where the service asks for them, years everywhere but errands.

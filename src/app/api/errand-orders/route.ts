@@ -5,6 +5,7 @@ import { requireActiveUser } from "@/lib/session";
 import { mustVerifyPhone } from "@/lib/phone-gate";
 import { containsContactInfo } from "@/lib/content-filter";
 import { orderCreateSchema } from "@/lib/validation/errand-order";
+import { allowedSubcategorySlugs } from "@/lib/subcategories";
 import { advanceOrders, dispatchOrder, eligibleProviders, errandSettings, logOrderEvent, myErrandProfiles, nextWaveOrClose, openMinutesFor, scheduledSendAt } from "@/lib/errand-orders";
 import { ORDER_ERRORS, orderError, orderFieldError } from "@/lib/order-errors";
 import { placeOfPoint } from "@/lib/nearest-place";
@@ -105,6 +106,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ...orderError(code), field: issue?.path[0] ?? null }, { status: 400 });
   }
   const parsedOrder = parsed.data;
+  // A repair job names one of Home maintenance's live trades.
+  if (parsedOrder.category === "maintenance" && !(await allowedSubcategorySlugs("maintenance")).has(parsedOrder.service)) {
+    return NextResponse.json({ ...orderError(orderFieldError("service")), field: "service" }, { status: 400 });
+  }
   // Phone numbers belong in the contact fields (seen only by the rider who
   // confirms), not in text every rider asked can read.
   if (

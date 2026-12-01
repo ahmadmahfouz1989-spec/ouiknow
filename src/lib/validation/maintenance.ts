@@ -16,9 +16,11 @@ const contactPhone = z
   .max(20, "Enter a valid phone number")
   .optional();
 
-// A new trade is just a new entry here plus its Trades.* labels.
-export const TRADES = ["plumber", "electrician", "painter", "tiler", "carpenter", "fridge", "washing_machine", "air_conditioning"] as const;
-export type Trade = (typeof TRADES)[number];
+// The trades themselves are Home maintenance's subcategories, in the
+// database (lib/subcategories.ts): admins add them, and the API checks a
+// profile's against that list. Here only their shape.
+export const tradeCode = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, "Pick a trade");
+export type Trade = string;
 
 export const URGENCIES = ["urgent", "this_week", "flexible"] as const;
 
@@ -30,7 +32,7 @@ export const maintenanceProviderSchema = z.object({
   ...areaFields,
   ...coverageFields,
   nationality,
-  trades: z.array(z.enum(TRADES)).min(1, "Pick at least one trade"),
+  trades: z.array(tradeCode).min(1, "Pick at least one trade").max(30),
   // Other governorates the provider also works in, besides their own.
   serviceAreaIds: z.array(uuid).max(20).default([]),
   availability: z.object({
@@ -52,7 +54,7 @@ export const maintenanceSeekerSchema = z.object({
   locationId,
   locationDetail: z.string().trim().max(120, "That's too long").default(""),
   ...areaFields,
-  tradesNeeded: z.array(z.enum(TRADES)).min(1, "Pick at least one trade"),
+  tradesNeeded: z.array(tradeCode).min(1, "Pick at least one trade").max(30),
   jobDescription: z.string().trim().min(10, "Describe the job in a few words").max(1000, "That's too long"),
   budget: budgetSchema,
   urgency: z.enum(URGENCIES, "Select how soon you need it"),

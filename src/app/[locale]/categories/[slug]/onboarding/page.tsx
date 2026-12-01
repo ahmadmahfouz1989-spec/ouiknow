@@ -1,4 +1,5 @@
 import { redirect } from "@/i18n/navigation";
+import { subcategoriesOf } from "@/lib/subcategories";
 import { accountBasics, aboutYouHref } from "@/lib/account-basics";
 import { isBusinessType } from "@/lib/business-profile";
 import { createClient } from "@/lib/supabase/server";
@@ -103,6 +104,7 @@ export default async function CategoryOnboardingPage({
       // phone already saved via another category, and would submit this
       // form's blank field as a real update, wiping it out account-wide.
       accountContactPhone={accountContactPhone}
+      subcategories={(await subcategoriesOf(slug)).map((s) => s.slug)}
     />
     </AppShell>
   );

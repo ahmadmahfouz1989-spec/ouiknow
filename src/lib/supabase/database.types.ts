@@ -1218,6 +1218,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"specialization_requests": {
+                  Row: {
+                    "category_id": string,"created_at": string,"id": string,"name": string,"note": string | null,"reviewed_at": string | null,"reviewed_by": string | null,"status": string,"subcategory_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"id"?: string,"name": string,"note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"subcategory_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"id"?: string,"name"?: string,"note"?: string | null,"reviewed_at"?: string | null,"reviewed_by"?: string | null,"status"?: string,"subcategory_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "specialization_requests_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "specialization_requests_reviewed_by_fkey"
+      columns: ["reviewed_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "specialization_requests_subcategory_id_fkey"
+      columns: ["subcategory_id"]
+isOneToOne: false
+      referencedRelation: "subcategories"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "specialization_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"subcategories": {
+                  Row: {
+                    "category_id": string,"created_at": string,"id": string,"name_ar": string,"name_en": string,"slug": string,"sort_order": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_id": string,"created_at"?: string,"id"?: string,"name_ar": string,"name_en": string,"slug": string,"sort_order"?: number,"status"?: string
+                  }
+                  Update: {
+                    "category_id"?: string,"created_at"?: string,"id"?: string,"name_ar"?: string,"name_en"?: string,"slug"?: string,"sort_order"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "subcategories_category_id_fkey"
+      columns: ["category_id"]
+isOneToOne: false
+      referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"travel_time_usage": {
                   Row: {
                     "day": string,"elements": number

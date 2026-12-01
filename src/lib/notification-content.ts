@@ -77,6 +77,9 @@ export function notificationHref(n: NotificationLike): string {
       return matchId && categorySlug ? `/categories/${categorySlug}/dashboard?match=${matchId}` : "/dashboard";
     case "rating_received":
       return "/profile#ratings";
+    case "specialization_approved":
+    case "specialization_rejected":
+      return categorySlug ? `/categories/${categorySlug}/onboarding?role=provider` : "/profile";
     case "profile_approved":
     case "profile_rejected":
       return categorySlug ? `/categories/${categorySlug}/dashboard` : "/dashboard";
@@ -149,6 +152,9 @@ export function notificationLabel(n: NotificationLike, t: Translate, categoryNam
   if (n.type === "profile_pending_review" && n.payload?.edited) {
     return t("profile_edited_live", { name: typeof n.payload.full_name === "string" ? n.payload.full_name : "" });
   }
+  if (n.type === "specialization_approved" || n.type === "specialization_rejected") {
+    return t(n.type, { name: typeof n.payload?.name === "string" ? n.payload.name : "", category: category ?? "" });
+  }
   if (n.type === "rating_received") {
     const score = typeof n.payload?.score === "number" ? (n.payload.score as number) : null;
     return score ? t("rating_received", { score }) : t("rating_received_generic");
@@ -178,6 +184,8 @@ const ACTIONS: Record<string, string> = {
   errand_cancelled: "actionOrder",
   errand_no_provider: "actionOrder",
   announcement: "actionAnnouncement",
+  specialization_approved: "actionProfile",
+  specialization_rejected: "actionProfile",
 };
 
 export function notificationAction(n: NotificationLike, t: Translate): string | null {
