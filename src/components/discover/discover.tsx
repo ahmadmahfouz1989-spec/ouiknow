@@ -4,6 +4,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { categoryName, getCategories } from "@/lib/categories";
 import { allSubcategories } from "@/lib/subcategories";
+import { storeIsOpen } from "@/lib/store";
+import { BagIcon } from "@/components/home-icons";
 import { normalizeServiceText } from "@/lib/service-text";
 import { createClient } from "@/lib/supabase/server";
 import { nearbyProviders } from "@/lib/search";
@@ -69,6 +71,8 @@ async function weakestProfile(
  */
 export default async function Discover() {
   const t = await getTranslations("Discover");
+  // ouiKnow Store: shown once it's open and has something to sell.
+  const store = await storeIsOpen();
   const tProfile = await getTranslations("ProfilePage");
   const tPoints = await getTranslations("Points");
   const locale = await getLocale();
@@ -121,6 +125,19 @@ export default async function Discover() {
       <ServiceSearch services={searchable} />
 
       {user && <RatePrompt />}
+
+      {store && (
+        <Link href="/store" className="flex items-center gap-4 rounded-2xl bg-accent-soft/70 p-4 transition active:scale-[0.99]">
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-hover">
+            <BagIcon className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-lg font-bold text-ink">{t("storeTitle")}</span>
+            <span className="block text-sm text-muted">{t("storeBody")}</span>
+          </span>
+          <span aria-hidden className="text-xl text-muted">›</span>
+        </Link>
+      )}
 
       {nearby.people.length > 0 && (
         <section>

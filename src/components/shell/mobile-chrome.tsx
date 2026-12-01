@@ -25,8 +25,7 @@ import {
   SearchIcon,
   SendIcon,
   ShieldCheckIcon,
-  WhatsAppIcon,
-} from "@/components/home-icons";
+  WhatsAppIcon, BagIcon } from "@/components/home-icons";
 import { rememberRegion } from "@/lib/region";
 import PlaceSelect, { placeName, usePlaceTree } from "@/components/place-select";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
@@ -354,6 +353,11 @@ export function MobileHeader({
           <Link href="/requests" onClick={close} className={MENU_ROW}>
             <RowIcon tone="accent"><ClipboardIcon className="h-[22px] w-[22px]" /></RowIcon>
             <RowText title={tm("myRequests")} hint={tm("myRequestsHint")} />
+            {chevron}
+          </Link>
+          <Link href="/store" onClick={close} className={MENU_ROW}>
+            <RowIcon tone="accent"><BagIcon className="h-[22px] w-[22px]" /></RowIcon>
+            <RowText title={tm("store")} hint={tm("storeHint")} />
             {chevron}
           </Link>
           <Link href="/saved" onClick={close} className={MENU_ROW}>

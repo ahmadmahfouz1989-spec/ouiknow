@@ -1332,6 +1332,130 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_order_items": {
+                  Row: {
+                    "id": string,"name_ar": string,"name_en": string,"order_id": string,"photo_url": string | null,"product_id": string,"quantity": number,"unit_price_usd": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: string,"name_ar": string,"name_en": string,"order_id": string,"photo_url"?: string | null,"product_id": string,"quantity": number,"unit_price_usd": number
+                  }
+                  Update: {
+                    "id"?: string,"name_ar"?: string,"name_en"?: string,"order_id"?: string,"photo_url"?: string | null,"product_id"?: string,"quantity"?: number,"unit_price_usd"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_order_items_order_id_fkey"
+      columns: ["order_id"]
+isOneToOne: false
+      referencedRelation: "store_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_order_items_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "store_products"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_orders": {
+                  Row: {
+                    "cancel_reason": string | null,"cancelled_by": string | null,"contact_name": string,"contact_phone": string,"created_at": string,"delivery_fee_usd": number,"dropoff_address": string,"dropoff_area_id": string | null,"dropoff_district_id": string,"dropoff_lat": number | null,"dropoff_lng": number | null,"errand_order_id": string | null,"id": string,"items_total_usd": number,"note": string | null,"number": number,"payment": string,"status": string,"total_usd": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancel_reason"?: string | null,"cancelled_by"?: string | null,"contact_name": string,"contact_phone": string,"created_at"?: string,"delivery_fee_usd": number,"dropoff_address": string,"dropoff_area_id"?: string | null,"dropoff_district_id": string,"dropoff_lat"?: number | null,"dropoff_lng"?: number | null,"errand_order_id"?: string | null,"id"?: string,"items_total_usd": number,"note"?: string | null,"number"?: number,"payment"?: string,"status"?: string,"total_usd": number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "cancel_reason"?: string | null,"cancelled_by"?: string | null,"contact_name"?: string,"contact_phone"?: string,"created_at"?: string,"delivery_fee_usd"?: number,"dropoff_address"?: string,"dropoff_area_id"?: string | null,"dropoff_district_id"?: string,"dropoff_lat"?: number | null,"dropoff_lng"?: number | null,"errand_order_id"?: string | null,"id"?: string,"items_total_usd"?: number,"note"?: string | null,"number"?: number,"payment"?: string,"status"?: string,"total_usd"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_orders_dropoff_area_id_fkey"
+      columns: ["dropoff_area_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_orders_dropoff_district_id_fkey"
+      columns: ["dropoff_district_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_orders_errand_order_id_fkey"
+      columns: ["errand_order_id"]
+isOneToOne: false
+      referencedRelation: "errand_orders"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_orders_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_products": {
+                  Row: {
+                    "compare_at_usd": number | null,"created_at": string,"description_ar": string | null,"description_en": string | null,"id": string,"name_ar": string,"name_en": string,"photo_urls": (string)[],"price_usd": number,"section_id": string | null,"sort_order": number,"status": string,"stock": number | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "compare_at_usd"?: number | null,"created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"name_ar": string,"name_en": string,"photo_urls"?: (string)[],"price_usd": number,"section_id"?: string | null,"sort_order"?: number,"status"?: string,"stock"?: number | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "compare_at_usd"?: number | null,"created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"name_ar"?: string,"name_en"?: string,"photo_urls"?: (string)[],"price_usd"?: number,"section_id"?: string | null,"sort_order"?: number,"status"?: string,"stock"?: number | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_products_section_id_fkey"
+      columns: ["section_id"]
+isOneToOne: false
+      referencedRelation: "store_sections"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_sections": {
+                  Row: {
+                    "created_at": string,"id": string,"name_ar": string,"name_en": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"name_ar": string,"name_en": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name_ar"?: string,"name_en"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"store_settings": {
+                  Row: {
+                    "delivery_fee_usd": number,"free_delivery_over_usd": number | null,"id": boolean,"open": boolean,"pickup_address": string | null,"pickup_area_id": string | null,"pickup_contact_phone": string | null,"pickup_district_id": string | null,"pickup_lat": number | null,"pickup_lng": number | null,"rider_fee_usd": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "delivery_fee_usd"?: number,"free_delivery_over_usd"?: number | null,"id"?: boolean,"open"?: boolean,"pickup_address"?: string | null,"pickup_area_id"?: string | null,"pickup_contact_phone"?: string | null,"pickup_district_id"?: string | null,"pickup_lat"?: number | null,"pickup_lng"?: number | null,"rider_fee_usd"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "delivery_fee_usd"?: number,"free_delivery_over_usd"?: number | null,"id"?: boolean,"open"?: boolean,"pickup_address"?: string | null,"pickup_area_id"?: string | null,"pickup_contact_phone"?: string | null,"pickup_district_id"?: string | null,"pickup_lat"?: number | null,"pickup_lng"?: number | null,"rider_fee_usd"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_settings_pickup_area_id_fkey"
+      columns: ["pickup_area_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_settings_pickup_district_id_fkey"
+      columns: ["pickup_district_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"subcategories": {
                   Row: {
                     "category_id": string,"created_at": string,"id": string,"name_ar": string,"name_en": string,"slug": string,"sort_order": number,"status": string
@@ -1598,8 +1722,16 @@ isOneToOne: false
 "report_match_participants_valid":
 { Args: { "p_match_id": string,"p_match_source": string,"p_reported_user_id": string,"p_reporter_user_id": string }; Returns: boolean
                            },
+"return_store_stock":
+{ Args: { "p_order_id": string }; Returns: undefined
+                           },
 "settle_referral":
 { Args: { "p_user": string }; Returns: undefined
+                           },
+"take_store_stock":
+{ Args: { "items": Json }; Returns: {
+              "name_ar": string,"name_en": string,"photo_url": string,"product_id": string,"quantity": number,"unit_price_usd": number
+            }[]
                            },
 "update_nanny_profile":
 { Args: { "p_availability": Json,"p_can_drive": boolean,"p_certifications": (string)[],"p_employment_type": string,"p_experience": Json,"p_full_name": string,"p_has_transportation": boolean,"p_language_ids": (string)[],"p_live_arrangement_pref": string,"p_location_detail": string,"p_location_id": string,"p_profile_photo_url": string,"p_short_intro": string,"p_work_radius_km": number,"p_years_experience": number }; Returns: {

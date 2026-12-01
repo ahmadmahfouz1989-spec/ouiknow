@@ -17,7 +17,7 @@ import { ProfileIcon, GridIcon, FeedIcon, BookmarkIcon, HomeIcon, BoxIcon } from
 import { NotificationsProvider } from "@/components/notifications/notifications-provider";
 import { APP_MAIN_ID, HideOnScroll, MatchesTabItem, MobileHeader } from "@/components/shell/mobile-chrome";
 import CategoryIcon from "@/components/category-icon";
-import { ClipboardIcon, GearIcon } from "@/components/home-icons";
+import { ClipboardIcon, GearIcon, BagIcon } from "@/components/home-icons";
 import PullToRefresh from "@/components/shell/pull-to-refresh";
 import { ToastProvider } from "@/components/toast-provider";
 import { SavedProfilesProvider } from "@/components/saved-profiles-provider";
@@ -166,6 +166,13 @@ export default async function AppShell({
                 >
                   <FeedIcon className="h-[22px] w-[22px] shrink-0" />
                   <span>{t("home")}</span>
+                </Link>
+                <Link
+                  href="/store"
+                  className="flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] text-muted transition-colors hover:bg-surface-sunken hover:text-ink"
+                >
+                  <BagIcon className="h-[22px] w-[22px] shrink-0" />
+                  <span>{tm("store")}</span>
                 </Link>
                 <Link
                   href="/saved"

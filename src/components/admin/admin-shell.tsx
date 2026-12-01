@@ -41,7 +41,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     document.querySelector('[data-admin-tabs] [aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [pathname]);
-  const [counts, setCounts] = useState<{ pending: number; reports: number; specializations: number } | null>(null);
+  const [counts, setCounts] = useState<{ pending: number; reports: number; specializations: number; storeOrders: number } | null>(null);
 
   // Re-read on navigation, so a queue badge drops as soon as an admin has
   // worked through it and moved on.
@@ -50,7 +50,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     fetch("/api/admin/analytics")
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
-        if (active && body) setCounts({ pending: body.pendingProfiles ?? 0, reports: body.openReports ?? 0, specializations: body.pendingSpecializations ?? 0 });
+        if (active && body) setCounts({ pending: body.pendingProfiles ?? 0, reports: body.openReports ?? 0, specializations: body.pendingSpecializations ?? 0, storeOrders: body.newStoreOrders ?? 0 });
       })
       .catch(() => {});
     return () => {
@@ -66,6 +66,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     { href: "/admin/reports", label: t("navReports"), Icon: FlagIcon, count: counts?.reports },
     { href: "/admin/activity", label: t("navActivity"), Icon: ChatIcon },
     { href: "/admin/orders", label: t("navOrders"), Icon: BoxIcon },
+    { href: "/admin/store", label: t("navStore"), Icon: BoxIcon, count: counts?.storeOrders },
     { href: "/admin/users", label: t("navUsers"), Icon: UsersIcon },
     { href: "/admin/feed", label: t("navFeed"), Icon: FeedIcon },
     { href: "/admin/broadcasts", label: t("navBroadcast"), Icon: MegaphoneIcon },

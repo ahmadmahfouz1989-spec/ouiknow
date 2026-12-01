@@ -77,6 +77,11 @@ export function notificationHref(n: NotificationLike): string {
       return matchId && categorySlug ? `/categories/${categorySlug}/dashboard?match=${matchId}` : "/dashboard";
     case "rating_received":
       return "/profile#ratings";
+    case "store_order": {
+      const id = typeof n.payload?.store_order_id === "string" ? n.payload.store_order_id : null;
+      if (n.payload?.admin) return id ? `/admin/store?order=${id}` : "/admin/store";
+      return id ? `/store/orders/${id}` : "/store/orders";
+    }
     case "specialization_approved":
     case "specialization_rejected":
       return categorySlug ? `/categories/${categorySlug}/onboarding?role=provider` : "/profile";
@@ -152,6 +157,12 @@ export function notificationLabel(n: NotificationLike, t: Translate, categoryNam
   if (n.type === "profile_pending_review" && n.payload?.edited) {
     return t("profile_edited_live", { name: typeof n.payload.full_name === "string" ? n.payload.full_name : "" });
   }
+  if (n.type === "store_order") {
+    const number = typeof n.payload?.number === "number" ? n.payload.number : 0;
+    if (n.payload?.admin) return t("store_order_new", { number });
+    const status = typeof n.payload?.status === "string" ? n.payload.status : "placed";
+    return t(`store_order_${status}`, { number });
+  }
   if (n.type === "specialization_approved" || n.type === "specialization_rejected") {
     return t(n.type, { name: typeof n.payload?.name === "string" ? n.payload.name : "", category: category ?? "" });
   }
@@ -184,6 +195,7 @@ const ACTIONS: Record<string, string> = {
   errand_cancelled: "actionOrder",
   errand_no_provider: "actionOrder",
   announcement: "actionAnnouncement",
+  store_order: "actionOrder",
   specialization_approved: "actionProfile",
   specialization_rejected: "actionProfile",
 };

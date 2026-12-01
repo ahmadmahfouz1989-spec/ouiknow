@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { ui } from "@/lib/ui";
 import AdminPageHeader from "@/components/admin/admin-page-header";
@@ -26,7 +27,8 @@ export default function AdminOrdersPage() {
   const [category, setCategory] = useState("");
   const [number, setNumber] = useState("");
   const [orders, setOrders] = useState<OrderSummary[] | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  // ?open=<id> (Admin → Store's "View delivery"): that order, open.
+  const [openId, setOpenId] = useState<string | null>(useSearchParams().get("open"));
   const [detail, setDetail] = useState<OrderView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
