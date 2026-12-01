@@ -357,7 +357,9 @@
     "titleInRequest": "{category}: your request",
     "yourRequest": "Your request",
     "descriptionPendingRequest": "We check every request before people see it. You'll get a notification when it's live — your matches will then appear here.",
-    "editRequest": "Edit request"
+    "editRequest": "Edit request",
+    "addRole": "Add a role",
+    "addRoleBody": "Customer, freelancer, business or organization"
   },
   "Wizard": {
     "changeRole": "← Change my choice",
@@ -1699,7 +1701,7 @@
   },
   "Welcome": {
     "title": "How would you like to use ouiKnow?",
-    "subtitle": "Choose one to start. You can do both later.",
+    "subtitle": "Choose one to start.",
     "need": "Find a Service",
     "needBody": "I am looking for a qualified professional to provide a service I need.",
     "offer": "Offer a Service",
@@ -1710,7 +1712,23 @@
     "whichOffer": "What do you offer?",
     "whichBody": "Pick a service. You'll be asked only what it needs.",
     "needRole": "Role: Service Seeker",
-    "offerRole": "Role: Service Provider"
+    "offerRole": "Role: Service Provider",
+    "customerTitle": "Customer / User",
+    "customerBody": "I'm looking for services, professionals, businesses or organizations.",
+    "customerRole": "Role: Customer",
+    "individualTitle": "Individual / Freelancer",
+    "individualBody": "I'm an independent professional, freelancer or skilled worker offering my services or expertise.",
+    "individualRole": "Role: Service Provider",
+    "companyTitle": "Business / Company",
+    "companyBody": "We're a commercial or service business, or a private company.",
+    "companyRole": "Role: Business",
+    "organizationTitle": "Organization / Institution",
+    "organizationBody": "We're an institution, center, organization, office or professional team.",
+    "organizationRole": "Role: Organization",
+    "manyRoles": "One account can have several roles: a customer and a freelancer, or a customer and a business owner. Add more any time from your profile.",
+    "addTitle": "Add a role",
+    "whichBodyBusiness": "Pick the service you offer. You can add more services to your page later.",
+    "noneYet": "Coming soon."
   },
   "IdDocument": {
     "title": "Photo of your ID or driving licence",

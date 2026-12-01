@@ -2,6 +2,7 @@
 
 import { isBusinessType } from "@/lib/business-profile";
 import { useState } from "react";
+import { withPresetType } from "@/lib/business-profile";
 import { initialFullName } from "@/lib/draft-profile";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -146,10 +147,13 @@ export default function CarProviderForm({
   categorySlug,
   initialProfile,
   onBack,
+  providerType: presetType,
 }: {
   categorySlug: string;
   initialProfile: ExistingProfile | null;
   onBack?: () => void;
+  /** From the welcome screen's account type: start as a company or organization. */
+  providerType?: string;
 }) {
   const t = useTranslations("CarProviderOnboarding");
   const tw = useTranslations("Wizard");
@@ -162,7 +166,7 @@ export default function CarProviderForm({
   // A claimed-but-unfilled draft still needs PATCH (a row already exists),
   // but should read as "create" to the user -- they haven't submitted anything yet.
   const isRealEdit = isEdit && initialProfile!.status !== "draft";
-  const [form, setForm] = useState(initialProfile ? stateFromExisting(initialProfile) : initialState);
+  const [form, setForm] = useState(() => withPresetType(initialProfile ? stateFromExisting(initialProfile) : initialState, presetType, PROVIDER_TYPES));
   // Answers kept on the phone until saved or cancelled (see useFormDraft).
   const draft = useFormDraft(`form-draft:${categorySlug}:provider:${initialProfile?.id ?? "new"}`, form, setForm);
   const [photoUrl] = useState(initialProfile?.profile_photo_url ?? null);

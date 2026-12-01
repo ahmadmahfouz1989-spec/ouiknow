@@ -1,5 +1,6 @@
 import { redirect } from "@/i18n/navigation";
 import { subcategoriesOf } from "@/lib/subcategories";
+import { presetProviderType } from "@/lib/business-profile";
 import { accountBasics, aboutYouHref } from "@/lib/account-basics";
 import { isBusinessType } from "@/lib/business-profile";
 import { createClient } from "@/lib/supabase/server";
@@ -15,10 +16,10 @@ export default async function CategoryOnboardingPage({
   searchParams,
 }: {
   params: Promise<{ locale: string; slug: string }>;
-  searchParams: Promise<{ role?: string }>;
+  searchParams: Promise<{ role?: string; as?: string }>;
 }) {
   const { locale, slug } = await params;
-  const { role } = await searchParams;
+  const { role, as } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -105,6 +106,7 @@ export default async function CategoryOnboardingPage({
       // form's blank field as a real update, wiping it out account-wide.
       accountContactPhone={accountContactPhone}
       subcategories={(await subcategoriesOf(slug)).map((s) => s.slug)}
+      providerType={presetProviderType(slug, as)}
     />
     </AppShell>
   );

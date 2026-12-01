@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { withPresetType } from "@/lib/business-profile";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { initialFullName } from "@/lib/draft-profile";
@@ -95,11 +96,14 @@ export default function StandardProviderForm({
   categorySlug,
   initialProfile,
   onBack,
+  providerType: presetType,
   subcategories = [],
 }: {
   categorySlug: string;
   initialProfile: ExistingProfile | null;
   onBack?: () => void;
+  /** From the welcome screen's account type: start as a company or organization. */
+  providerType?: string;
   subcategories?: string[];
 }) {
   const t = useTranslations("StandardOnboarding");
@@ -109,7 +113,7 @@ export default function StandardProviderForm({
   const isEdit = !!initialProfile;
   const isRealEdit = isEdit && initialProfile!.status !== "draft";
   const licensed = LICENSED_CATEGORY_SLUGS.includes(categorySlug);
-  const [form, setForm] = useState(initialProfile ? stateFromExisting(initialProfile) : initialState);
+  const [form, setForm] = useState(() => withPresetType(initialProfile ? stateFromExisting(initialProfile) : initialState, presetType, STANDARD_PROVIDER_TYPES));
   const draft = useFormDraft(`form-draft:${categorySlug}:provider:${initialProfile?.id ?? "new"}`, form, setForm);
   const [photoUrl] = useState(initialProfile?.profile_photo_url ?? null);
   // The person's own name (from "About you"), sent when they offer it themselves.

@@ -28,7 +28,7 @@ import { useRouter } from "@/i18n/navigation";
 // Each category's form pair is registered here -- also needs a schema
 // pair in CATEGORY_SCHEMAS (src/app/api/generic-profile/route.ts) and a
 // CATEGORY_SLUGS entry (src/lib/category-slugs.ts) before it's reachable at all.
-type FormProps = { categorySlug: string; initialProfile: ExistingProfile; onBack?: () => void; subcategories?: string[] };
+type FormProps = { categorySlug: string; initialProfile: ExistingProfile; onBack?: () => void; subcategories?: string[]; providerType?: string };
 const FORMS: Record<string, { provider: React.ComponentType<FormProps>; seeker: React.ComponentType<FormProps> }> = {
   nanny: { provider: NannyProviderForm, seeker: NannySeekerForm },
   nursing: { provider: NursingProviderForm, seeker: NursingSeekerForm },
@@ -62,7 +62,10 @@ export default function CategoryOnboardingClient({
   initialRole,
   startRole = null,
   subcategories = [],
+  providerType,
 }: {
+  /** The welcome screen's account type, in this category's words (lib/business-profile.ts). */
+  providerType?: string;
   /** The category's live subcategories (lib/subcategories.ts), for forms that pick from them. */
   subcategories?: string[];
   // Already answered elsewhere (the welcome question): claim this side on
@@ -193,7 +196,7 @@ export default function CategoryOnboardingClient({
     return (
       <>
         {carriedNote(provider)}
-        <ProviderForm categorySlug={categorySlug} subcategories={subcategories} initialProfile={provider} onBack={submitted(provider) ? undefined : () => changeRole("provider")} />
+        <ProviderForm categorySlug={categorySlug} subcategories={subcategories} providerType={providerType} initialProfile={provider} onBack={submitted(provider) ? undefined : () => changeRole("provider")} />
       </>
     );
   }

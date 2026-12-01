@@ -138,6 +138,13 @@ export default async function ProfilePage({
         <ProfileTabs tabs={tabs} initialSlug={(await cookies()).get(LAST_CATEGORY_COOKIE)?.value} />
 
         <YourBusinesses userId={user!.id} />
+        <Link href="/welcome?add=1" className={ui.cardHover + " p-4 mb-5 flex items-center justify-between gap-3"}>
+          <span className="text-sm">
+            <span className="block font-medium">{t("addRole")}</span>
+            <span className="block text-muted">{t("addRoleBody")}</span>
+          </span>
+          <span aria-hidden className="text-muted">›</span>
+        </Link>
 
         <div className={ui.card + " p-6 mb-5"}>
           <p className="text-xs font-medium uppercase tracking-wide text-muted mb-4">{t("accountLabel")}</p>
