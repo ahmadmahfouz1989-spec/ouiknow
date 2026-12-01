@@ -5,6 +5,9 @@ import { LAST_CATEGORY_COOKIE } from "@/lib/last-category";
 import { profileStrength, profileViewCounts } from "@/lib/profile-growth";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { businessHref } from "@/lib/businesses";
+import { BuildingIcon } from "@/components/home-icons";
 import { isNativeAppRequest } from "@/lib/native-app-server";
 import AppShell from "@/components/app-shell";
 import MyRatings from "@/components/matches/my-ratings";
@@ -134,6 +137,8 @@ export default async function ProfilePage({
 
         <ProfileTabs tabs={tabs} initialSlug={(await cookies()).get(LAST_CATEGORY_COOKIE)?.value} />
 
+        <YourBusinesses userId={user!.id} />
+
         <div className={ui.card + " p-6 mb-5"}>
           <p className="text-xs font-medium uppercase tracking-wide text-muted mb-4">{t("accountLabel")}</p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
@@ -189,5 +194,24 @@ export default async function ProfilePage({
 
       </div>
     </AppShell>
+  );
+}
+
+/** The business and organization pages this account owns. */
+async function YourBusinesses({ userId }: { userId: string }) {
+  const { data } = await createAdminClient().from("businesses").select("id, name, kind").eq("owner_user_id", userId).order("created_at");
+  if (!data?.length) return null;
+  const t = await getTranslations("Business");
+  return (
+    <div className={ui.card + " p-5 mb-5 flex flex-col gap-2"}>
+      <p className="text-xs font-medium uppercase tracking-wide text-muted">{t("yourPages")}</p>
+      {data.map((b) => (
+        <Link key={b.id} href={businessHref(b.id)} className="flex items-center gap-3 rounded-xl py-1.5 hover:text-accent">
+          <BuildingIcon className="size-5 shrink-0 text-muted" />
+          <span className="min-w-0 flex-1 font-medium" dir="auto">{b.name}</span>
+          <span className="text-xs text-muted">{t(b.kind === "organization" ? "organization" : "company")}</span>
+        </Link>
+      ))}
+    </div>
   );
 }

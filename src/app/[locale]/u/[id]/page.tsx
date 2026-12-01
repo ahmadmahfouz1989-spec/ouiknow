@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { businessHref } from "@/lib/businesses";
+import { BuildingIcon } from "@/components/home-icons";
 import { loadProfilePage, type ProfilePageData } from "@/lib/profile-page";
 import { loadPublicProfile } from "@/lib/public-profile";
 import PublicProfileView from "@/components/public-profile-view";
@@ -128,6 +131,7 @@ export default async function ProfilePage({
       <div className="max-w-2xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-8 flex flex-col gap-3 sm:gap-5">
         <BackButton className="self-start" />
         <ProfileHeader data={data} locale={locale} contact={contact} share={share} />
+        <BusinessLink profileId={data.profile.id} />
         {data.growth && <GrowthCard data={data} />}
         <ProfileSectionNav sections={await sectionsFor(data)} />
         <ProfileBody data={data} locale={locale} />
@@ -432,5 +436,22 @@ function TrustRow({ text, icon = "check" }: { text: string; icon?: "check" | "ca
       </span>
       {text}
     </li>
+  );
+}
+
+/** A company's or organization's service: a link to its page, with all it offers. */
+async function BusinessLink({ profileId }: { profileId: string }) {
+  const { data } = await createAdminClient().from("generic_profiles").select("businesses(id, name, kind)").eq("id", profileId).maybeSingle();
+  const b = data?.businesses;
+  if (!b) return null;
+  const t = await getTranslations("Business");
+  return (
+    <Link href={businessHref(b.id)} className={ui.card + " flex items-center gap-3 p-3 transition-colors hover:bg-surface-raised"}>
+      <BuildingIcon className="size-5 shrink-0 text-muted" />
+      <span className="min-w-0 flex-1 text-sm">
+        {t(b.kind === "organization" ? "partOfOrganization" : "partOfCompany")} <span className="font-semibold text-ink" dir="auto">{b.name}</span>
+      </span>
+      <span className="text-sm font-medium text-accent">{t("viewPage")}</span>
+    </Link>
   );
 }

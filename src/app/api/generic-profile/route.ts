@@ -19,6 +19,7 @@ import { notifyAdminsOfPendingReview, providerStatusAfterEdit } from "@/lib/admi
 import { removeProfilePhotoIfUnused, storageOwnPathFromPublicUrl } from "@/lib/storage-cleanup";
 import { asAttributes } from "@/lib/attributes";
 import { allowedSubcategorySlugs, subcategoryAttributes } from "@/lib/subcategories";
+import { syncProfileBusiness } from "@/lib/businesses";
 import { LICENSED_CATEGORY_SLUGS, STANDARD_CATEGORY_SLUGS } from "@/lib/category-slugs";
 import { standardProviderSchema, standardSeekerSchema } from "@/lib/validation/standard";
 import type { Json } from "@/lib/supabase/database.types";
@@ -288,6 +289,12 @@ async function upsertGenericProfile(request: Request, mode: "create" | "update")
   }
 
   await supabase.from("users").update({ contact_phone: contactPhone ?? null }).eq("id", user.id);
+  // A company or organization: its page gathers this service (lib/businesses.ts).
+  if (role === "provider") {
+    await syncProfileBusiness(db, { id: data.id, user_id: user.id, full_name: data.full_name, attributes: data.attributes, profile_photo_url: profilePhotoUrl ?? previousPhotoUrl ?? null }).catch((e) =>
+      console.error("[generic-profile] business page not linked:", e),
+    );
+  }
   await Promise.all([recomputeGenericMatchesForProfile(data.id), refreshUserSearchText(user.id)]);
   if (role === "provider") await notifyAdminsOfPendingReview(fullName, `${categorySlug}_${role}`, category, role, { edited: editingLive });
   // The first submit (not an edit): a request posted, or a provider applying.

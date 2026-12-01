@@ -82,6 +82,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"business_members": {
+                  Row: {
+                    "business_id": string,"created_at": string,"role": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "business_id": string,"created_at"?: string,"role"?: string,"user_id": string
+                  }
+                  Update: {
+                    "business_id"?: string,"created_at"?: string,"role"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "business_members_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "business_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"businesses": {
+                  Row: {
+                    "address": string | null,"area_id": string | null,"created_at": string,"description": string | null,"district_id": string | null,"facebook": string | null,"id": string,"instagram": string | null,"kind": string,"logo_url": string | null,"name": string,"owner_user_id": string,"updated_at": string,"website": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address"?: string | null,"area_id"?: string | null,"created_at"?: string,"description"?: string | null,"district_id"?: string | null,"facebook"?: string | null,"id"?: string,"instagram"?: string | null,"kind": string,"logo_url"?: string | null,"name": string,"owner_user_id": string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Update: {
+                    "address"?: string | null,"area_id"?: string | null,"created_at"?: string,"description"?: string | null,"district_id"?: string | null,"facebook"?: string | null,"id"?: string,"instagram"?: string | null,"kind"?: string,"logo_url"?: string | null,"name"?: string,"owner_user_id"?: string,"updated_at"?: string,"website"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "businesses_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "businesses_district_id_fkey"
+      columns: ["district_id"]
+isOneToOne: false
+      referencedRelation: "locations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "businesses_owner_user_id_fkey"
+      columns: ["owner_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"call_mutes": {
                   Row: {
                     "created_at": string,"match_id": string,"user_id": string
@@ -476,17 +534,23 @@ isOneToOne: false
                   ]
                 },"generic_profiles": {
                   Row: {
-                    "attributes": NonNullable<Json>,"available_changed_at": string | null,"available_now": boolean,"category_id": string,"created_at": string,"full_name": string,"headline": string | null,"id": string,"location_id": string | null,"moderation_status": string,"profile_photo_url": string | null,"public_page": boolean,"role": string,"search_text": string | null,"status": string,"updated_at": string,"user_id": string
+                    "attributes": NonNullable<Json>,"available_changed_at": string | null,"available_now": boolean,"business_id": string | null,"category_id": string,"created_at": string,"full_name": string,"headline": string | null,"id": string,"location_id": string | null,"moderation_status": string,"profile_photo_url": string | null,"public_page": boolean,"role": string,"search_text": string | null,"status": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "attributes"?: NonNullable<Json>,"available_changed_at"?: string | null,"available_now"?: boolean,"category_id": string,"created_at"?: string,"full_name": string,"headline"?: string | null,"id"?: string,"location_id"?: string | null,"moderation_status"?: string,"profile_photo_url"?: string | null,"public_page"?: boolean,"role": string,"search_text"?: string | null,"status"?: string,"updated_at"?: string,"user_id": string
+                    "attributes"?: NonNullable<Json>,"available_changed_at"?: string | null,"available_now"?: boolean,"business_id"?: string | null,"category_id": string,"created_at"?: string,"full_name": string,"headline"?: string | null,"id"?: string,"location_id"?: string | null,"moderation_status"?: string,"profile_photo_url"?: string | null,"public_page"?: boolean,"role": string,"search_text"?: string | null,"status"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "attributes"?: NonNullable<Json>,"available_changed_at"?: string | null,"available_now"?: boolean,"category_id"?: string,"created_at"?: string,"full_name"?: string,"headline"?: string | null,"id"?: string,"location_id"?: string | null,"moderation_status"?: string,"profile_photo_url"?: string | null,"public_page"?: boolean,"role"?: string,"search_text"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
+                    "attributes"?: NonNullable<Json>,"available_changed_at"?: string | null,"available_now"?: boolean,"business_id"?: string | null,"category_id"?: string,"created_at"?: string,"full_name"?: string,"headline"?: string | null,"id"?: string,"location_id"?: string | null,"moderation_status"?: string,"profile_photo_url"?: string | null,"public_page"?: boolean,"role"?: string,"search_text"?: string | null,"status"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "generic_profiles_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "generic_profiles_category_id_fkey"
       columns: ["category_id"]
 isOneToOne: false
