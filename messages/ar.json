@@ -1579,7 +1579,17 @@
     "storeBody": "منتجات منقّيناها، بتوصل لباب بيتك. الدفع كاش عند التسليم.",
     "allServices": "كل الخدمات",
     "allServicesNote": "شوف الـ {count}",
-    "strengthStart": "كمّل ملفك بـ {service}"
+    "strengthStart": "كمّل ملفك بـ {service}",
+    "slideDeliveryTitle": "بدك شي يوصل؟",
+    "slideDeliveryBody": "سائقين قريبين منك بياخدوه وبيوصلوه، اليوم",
+    "slideDeliveryCta": "اطلب هلّق",
+    "slideNannyTitle": "بدك مربية الليلة؟",
+    "slideNannyBody": "مربيات موثّقات قريبين منك",
+    "slideNannyCta": "لاقي وحدة",
+    "slideEarnTitle": "اربح من مهاراتك",
+    "slideEarnBody": "قدّم خدمة وجيب زباين قريبين منك",
+    "slideEarnCta": "ابدأ",
+    "slideEarnCtaHave": "تطابقاتي"
   },
   "ErrandServices": {
     "delivery": "توصيل واستلام أغراض",

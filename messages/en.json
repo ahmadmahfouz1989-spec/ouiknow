@@ -1579,7 +1579,17 @@
     "storeBody": "Products we picked, delivered to your door. Cash on delivery.",
     "allServices": "All services",
     "allServicesNote": "See all {count}",
-    "strengthStart": "Finish your {service} profile"
+    "strengthStart": "Finish your {service} profile",
+    "slideDeliveryTitle": "Need something delivered?",
+    "slideDeliveryBody": "Riders near you pick it up and bring it, today",
+    "slideDeliveryCta": "Order now",
+    "slideNannyTitle": "Need a nanny tonight?",
+    "slideNannyBody": "Verified nannies near you",
+    "slideNannyCta": "Find one",
+    "slideEarnTitle": "Earn with your skills",
+    "slideEarnBody": "Offer a service and get clients near you",
+    "slideEarnCta": "Start",
+    "slideEarnCtaHave": "My matches"
   },
   "ErrandServices": {
     "delivery": "Delivery & Pickup",

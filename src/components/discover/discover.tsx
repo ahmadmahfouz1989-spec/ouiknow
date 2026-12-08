@@ -27,6 +27,7 @@ import { ui } from "@/lib/ui";
 import { profileStrength, type ProfileStrength } from "@/lib/profile-growth";
 import ServiceSearch, { type SearchableService } from "./service-search";
 import CategoryTiles, { LOOK } from "@/components/category-tiles";
+import HomeSlides, { type HomeSlide } from "./home-slides";
 
 function labels(namespace: string | undefined): string {
   if (!namespace) return "";
@@ -122,9 +123,24 @@ export default async function Discover() {
     { Icon: LockIcon, text: t("trustPrivate") },
   ];
 
+  // The cards at the top: Delivery first -- what people need most days --
+  // then a nanny tonight, then earning with your skills.
+  const hrefOf = (slug: string) => live.find((c) => c.slug === slug)?.href ?? null;
+  const errandsHref = hrefOf("errands");
+  const nannyHref = hrefOf("nanny");
+  const slides: HomeSlide[] = [
+    ...(errandsHref || user
+      ? [{ key: "delivery" as const, title: t("slideDeliveryTitle"), body: t("slideDeliveryBody"), cta: t("slideDeliveryCta"), href: user ? "/orders/new" : errandsHref! }]
+      : []),
+    ...(nannyHref ? [{ key: "nanny" as const, title: t("slideNannyTitle"), body: t("slideNannyBody"), cta: t("slideNannyCta"), href: nannyHref }] : []),
+    { key: "earn", title: t("slideEarnTitle"), body: t("slideEarnBody"), cta: offering ? t("slideEarnCtaHave") : t("slideEarnCta"), href: offering ? "/dashboard" : "/categories" },
+  ];
+
   return (
     <div className="flex flex-col gap-5">
       <ServiceSearch services={searchable} />
+
+      <HomeSlides slides={slides} />
 
       {user && <RatePrompt />}
 
