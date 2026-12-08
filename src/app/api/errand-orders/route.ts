@@ -113,7 +113,16 @@ export async function POST(request: Request) {
   // Phone numbers belong in the contact fields (seen only by the rider who
   // confirms), not in text every rider asked can read.
   if (
-    [parsedOrder.description, parsedOrder.pickupDetail, parsedOrder.dropoffDetail, parsedOrder.pickupInstructions, parsedOrder.dropoffInstructions, parsedOrder.pickupPlaceName, parsedOrder.dropoffPlaceName].some(
+    [
+      parsedOrder.description,
+      parsedOrder.pickupDetail,
+      parsedOrder.dropoffDetail,
+      parsedOrder.pickupInstructions,
+      parsedOrder.dropoffInstructions,
+      parsedOrder.pickupPlaceName,
+      parsedOrder.dropoffPlaceName,
+      ...parsedOrder.extraPickups.flatMap((p) => [p.detail, p.instructions, p.name]),
+    ].some(
       (text) => text && containsContactInfo(text),
     )
   ) {
@@ -131,6 +140,19 @@ export async function POST(request: Request) {
   if (!pickupPlace.ok || !dropoffPlace.ok || !pickupPlace.districtId) {
     return NextResponse.json(orderError("not_in_lebanon"), { status: 400 });
   }
+  // More shops to pick up from: each point has to be in Lebanon too.
+  const stopPlaces = await Promise.all(parsedOrder.extraPickups.map((p) => (p.point ? placeOfPoint(p.point) : Promise.resolve(true))));
+  if (stopPlaces.some((p) => !p)) return NextResponse.json(orderError("not_in_lebanon"), { status: 400 });
+  const extraPickups = parsedOrder.extraPickups.map((p) => ({
+    lat: p.point?.lat ?? null,
+    lng: p.point?.lng ?? null,
+    address: p.address || null,
+    name: p.name || null,
+    instructions: p.instructions || null,
+    contactName: p.contactName || null,
+    contactPhone: p.contactPhone || null,
+    detail: p.detail || null,
+  }));
   const o = {
     ...parsedOrder,
     pickupDistrictId: pickupPlace.districtId,
@@ -240,6 +262,8 @@ export async function POST(request: Request) {
       scheduled_at: o.timing === "scheduled" ? (o.scheduledAt ?? null) : null,
       budget_usd: o.budgetUsd ?? null,
       auto_accept: !!o.autoAccept,
+      // Only written when there are some: orders keep working before the column exists.
+      ...(extraPickups.length > 0 ? { extra_pickups: extraPickups } : {}),
       ...(o.providerProfileId ? { chosen_provider_profile_id: o.providerProfileId } : {}),
       open_until: new Date((holdUntil ? Date.parse(holdUntil) : Date.now()) + openMinutesFor(settings, o.category) * 60_000).toISOString(),
       ...(holdUntil ? { wave_until: holdUntil } : {}),

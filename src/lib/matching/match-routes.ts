@@ -29,6 +29,7 @@ import { markMissedCallsSeen } from "@/lib/calls";
 import { CALL_ENTRY_COLUMNS, toCallEntry } from "@/lib/call-history";
 import { reportMetaEvent } from "@/lib/meta-capi";
 import { alertLanguage, newMessageAlert, sendWhatsAppAlert, whatsappAlertsEnabled } from "@/lib/whatsapp";
+import { parseLocation } from "@/lib/chat-special";
 
 /**
  * Route handlers for everything a party can do on one match, in any
@@ -189,12 +190,18 @@ export const messagesPost: Handler = withAccess(async ({ request, supabase, user
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const recent = last && Date.now() - Date.parse(last.created_at) < 10 * 60_000 ? last.body : null;
-  if (containsPhoneNumber(parsed.data.body, recent)) {
+  const recent = last && Date.now() - Date.parse(last.created_at) < 10 * 60_000 && !parseLocation(last.body) ? last.body : null;
+  // A shared position is digits too, but not a phone number.
+  const location = parseLocation(parsed.data.body);
+  if (!location && containsPhoneNumber(parsed.data.body, recent)) {
     return NextResponse.json({ error: PHONE_IN_CHAT, code: "phone_number" }, { status: 400 });
   }
 
-  const { data, error } = await supabase
+  // A shared position is written by the server: the table's phone-number
+  // backstop would read its coordinates (33.88412) as a mobile number. The
+  // conversation's other rules are triggers too, so they still apply.
+  const writer = location ? createAdminClient() : supabase;
+  const { data, error } = await writer
     .from("generic_messages")
     .insert({ match_id: access.id, sender_id: userId, body: parsed.data.body })
     .select(MESSAGE_COLUMNS)
@@ -206,7 +213,7 @@ export const messagesPost: Handler = withAccess(async ({ request, supabase, user
 
   const snippet = parsed.data.body.length > 140 ? `${parsed.data.body.slice(0, 140)}…` : parsed.data.body;
   await emailRecipientOnFirstUnread(request, access, snippet);
-  pushNewMessage(access, snippet);
+  pushNewMessage(access, location ? { kind: "location" } : snippet);
   await reportFirstMessage(supabase, user, access);
 
   return NextResponse.json({ message: data }, { status: 201 });
@@ -361,7 +368,7 @@ export const messagesMarkRead: Handler = withAccess(async ({ supabase, userId, a
  * arrive. `preview` is the text, or which kind of attachment it was. Runs
  * after the response.
  */
-function pushNewMessage(access: MatchAccess, preview: string | { kind: "voice" | "photo" }) {
+function pushNewMessage(access: MatchAccess, preview: string | { kind: "voice" | "photo" | "location" }) {
   if (!anyPushEnabled()) return;
   after(async () => {
     const admin = createAdminClient();
@@ -370,7 +377,7 @@ function pushNewMessage(access: MatchAccess, preview: string | { kind: "voice" |
       const t = pushTranslator(locale, "Push");
       return {
         title: sender?.full_name ?? t("someone"),
-        body: typeof preview === "string" ? preview : t(preview.kind === "photo" ? "photoMessage" : "voiceMessage"),
+        body: typeof preview === "string" ? preview : t(preview.kind === "photo" ? "photoMessage" : preview.kind === "location" ? "locationMessage" : "voiceMessage"),
         url: `/${locale}/messages?match=${access.id}`,
         tag: `message-${access.id}`,
       };

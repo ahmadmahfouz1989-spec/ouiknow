@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ui } from "@/lib/ui";
 import { placeLabel } from "@/components/orders/order-bits";
 import { loadGoogleMaps, mapsEnabled } from "@/lib/google-maps";
-import type { OrderPlace, OrderRoute } from "@/lib/errand-order-view";
+import type { OrderPlace, OrderRoute, RiderRoute } from "@/lib/errand-order-view";
 
 const PICKUP_COLOUR = "#ee4f26";
 const DROPOFF_COLOUR = "#1f8577";
@@ -27,15 +27,21 @@ export type LiveRider = { lat: number; lng: number; at: string; name: string; to
 
 export default function OrderPlaces({
   pickup,
+  stops = [],
   dropoff,
   route,
+  riderRoute = null,
   job = false,
   rider = false,
   live = null,
   collapsed = false,
 }: {
   pickup: OrderPlace;
+  /** More places to pick up from, after `pickup`. */
+  stops?: OrderPlace[];
   dropoff: OrderPlace | null;
+  /** The rider's own way there, leg by leg (rider view only). */
+  riderRoute?: RiderRoute | null;
   route: OrderRoute;
   job?: boolean;
   rider?: boolean;
@@ -47,7 +53,10 @@ export default function OrderPlaces({
   const showMap = mapsEnabled() && !!pickup.point;
   const places = (
     <>
-      <PlaceBlock place={pickup} label={job ? t("where") : dropoff ? t("from") : t("where")} colour={PICKUP_COLOUR} rider={rider} />
+      <PlaceBlock place={pickup} label={job ? t("where") : dropoff ? (stops.length ? t("pickupNumber", { n: 1 }) : t("from")) : t("where")} colour={PICKUP_COLOUR} rider={rider} />
+      {stops.map((stop, i) => (
+        <PlaceBlock key={i} place={stop} label={t("pickupNumber", { n: i + 2 })} colour={PICKUP_COLOUR} rider={rider} />
+      ))}
       {dropoff && <PlaceBlock place={dropoff} label={t("to")} colour={DROPOFF_COLOUR} rider={rider} />}
       {(route.km !== null || route.mapsUrl) && (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
@@ -77,7 +86,8 @@ export default function OrderPlaces({
   );
   return (
     <div className={ui.card + " flex flex-col gap-3 p-4"}>
-      {showMap && <RouteMap pickup={pickup} dropoff={dropoff} live={live} />}
+      {showMap && <RouteMap pickup={pickup} stops={stops} dropoff={dropoff} live={live} you={riderRoute?.from ?? null} />}
+      {riderRoute && riderRoute.legs.length > 0 && <RiderLegs route={riderRoute} stops={stops.length} />}
       {live && <LiveLine live={live} target={live.toward === "pickup" ? pickup.point : (dropoff?.point ?? null)} />}
       {collapsed ? (
         <details className="group">
@@ -149,7 +159,20 @@ function PlaceBlock({ place, label, colour, rider }: { place: OrderPlace; label:
 }
 
 /** Both places on a small map; an approximate drop-off is a shaded area, not a pin. */
-function RouteMap({ pickup, dropoff, live }: { pickup: OrderPlace; dropoff: OrderPlace | null; live: LiveRider | null }) {
+function RouteMap({
+  pickup,
+  stops,
+  dropoff,
+  live,
+  you,
+}: {
+  pickup: OrderPlace;
+  stops: OrderPlace[];
+  dropoff: OrderPlace | null;
+  live: LiveRider | null;
+  /** The rider looking at it: where they are, joined to A, B, C by a dashed line. */
+  you: { lat: number; lng: number } | null;
+}) {
   const locale = useLocale();
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
@@ -157,7 +180,9 @@ function RouteMap({ pickup, dropoff, live }: { pickup: OrderPlace; dropoff: Orde
   const riderLine = useRef<google.maps.Polyline | null>(null);
   // The leg the map was last fitted to: it refits once when the rider picks up.
   const fittedLeg = useRef<string | null>(null);
-  const key = `${pickup.point?.lat},${pickup.point?.lng},${pickup.approximate},${dropoff?.point?.lat},${dropoff?.point?.lng},${dropoff?.approximate}`;
+  const stopsKey = stops.map((s) => `${s.point?.lat},${s.point?.lng}`).join(";");
+  const youKey = you ? `${you.lat.toFixed(4)},${you.lng.toFixed(4)}` : "";
+  const key = `${pickup.point?.lat},${pickup.point?.lng},${pickup.approximate},${stopsKey},${dropoff?.point?.lat},${dropoff?.point?.lng},${dropoff?.approximate},${youKey}`;
 
   useEffect(() => {
     let active = true;
@@ -176,6 +201,27 @@ function RouteMap({ pickup, dropoff, live }: { pickup: OrderPlace; dropoff: Orde
         if (pickup.approximate) new Circle({ map, center: pickup.point, radius: 1200, fillColor: PICKUP_COLOUR, fillOpacity: 0.15, strokeColor: PICKUP_COLOUR, strokeOpacity: 0.5, strokeWeight: 1 });
         else new Marker({ map, position: pickup.point, icon: dot(PICKUP_COLOUR) });
         const bounds = new gm.LatLngBounds(pickup.point);
+        // More pickups: numbered pins in the pickup colour.
+        stops.forEach((s, i) => {
+          if (!s.point) return;
+          new Marker({ map, position: s.point, icon: dot(PICKUP_COLOUR), label: { text: String(i + 2), color: "#fff", fontSize: "10px", fontWeight: "700" } });
+          bounds.extend(s.point);
+        });
+        // The rider looking at it: "you", then the way A -> B -> C, dashed.
+        if (you) {
+          new Marker({ map, position: you, zIndex: 10, icon: { path: gm.SymbolPath.CIRCLE, scale: 9, fillColor: RIDER_COLOUR, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 3 } });
+          bounds.extend(you);
+        }
+        const way = [you, pickup.point, ...stops.map((s) => s.point), dropoff?.point ?? null].filter((p): p is { lat: number; lng: number } => !!p);
+        if (way.length > 1 && (you || stops.length > 0)) {
+          new google.maps.Polyline({
+            map,
+            path: way,
+            strokeOpacity: 0,
+            icons: [{ icon: { path: "M 0,-1 0,1", strokeOpacity: 0.6, strokeColor: RIDER_COLOUR, scale: 3 }, offset: "0", repeat: "12px" }],
+          });
+        }
+        if (way.length > 1 && !dropoff?.point) map.fitBounds(bounds, 40);
         if (dropoff?.point) {
           if (dropoff.approximate) {
             new Circle({ map, center: dropoff.point, radius: 1200, fillColor: DROPOFF_COLOUR, fillOpacity: 0.15, strokeColor: DROPOFF_COLOUR, strokeOpacity: 0.5, strokeWeight: 1 });
@@ -285,5 +331,55 @@ function LiveLine({ live, target }: { live: LiveRider; target: { lat: number; ln
         <span className="text-muted"> · {ago}</span>
       </span>
     </p>
+  );
+}
+
+/**
+ * The rider's way, as A -> B -> C: from where they are to the pickup, any
+ * more pickups, then the drop-off, each leg with its distance and rough
+ * time, and the total.
+ */
+function RiderLegs({ route, stops }: { route: RiderRoute; stops: number }) {
+  const t = useTranslations("PlacePicker");
+  // Stops are numbered after the first pickup: Pickup 2, Pickup 3...
+  const names = route.legs.map((l, i) => {
+    if (l.to === "dropoff") return t("to");
+    if (l.to === "pickup") return stops ? t("pickupNumber", { n: 1 }) : t("from");
+    const before = route.legs.slice(0, i).filter((x) => x.to === "stop").length;
+    return t("pickupNumber", { n: before + 2 });
+  });
+  const leg = (l: RiderRoute["legs"][number]) =>
+    l.km === null ? t("legUnknown") : t("legKmMinutes", { km: l.km, minutes: l.minutes ?? 0 });
+  return (
+    <div className="rounded-xl bg-surface-sunken p-3">
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t("yourRoute")}</p>
+      <ol className="mt-2 flex flex-col">
+        <li className="flex items-center gap-2 text-sm font-medium text-ink">
+          <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white" style={{ background: RIDER_COLOUR }}>
+            A
+          </span>
+          {route.live ? t("youAreHere") : t("youUnknown")}
+        </li>
+        {route.legs.map((l, i) => (
+          <li key={i} className="flex flex-col">
+            <span className="ms-3 flex items-center gap-2 border-s-2 border-dashed border-border py-1.5 ps-4 text-xs text-muted tabular-nums">{leg(l)}</span>
+            <span className="flex items-center gap-2 text-sm font-medium text-ink">
+              <span
+                aria-hidden
+                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white"
+                style={{ background: l.to === "dropoff" ? DROPOFF_COLOUR : PICKUP_COLOUR }}
+              >
+                {String.fromCharCode(66 + i)}
+              </span>
+              {names[i]}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {route.totalKm !== null && route.legs.length > 1 && (
+        <p className="mt-2 border-t border-border pt-2 text-sm font-semibold text-ink tabular-nums">{t("routeTotal", { km: route.totalKm, minutes: route.totalMinutes ?? 0 })}</p>
+      )}
+      {!route.live && <p className="mt-1 text-xs text-muted">{t("shareLocationForRoute")}</p>}
+    </div>
   );
 }

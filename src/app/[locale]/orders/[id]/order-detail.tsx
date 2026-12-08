@@ -27,6 +27,7 @@ import type { OrderOffer, OrderPerson, OrderPlace, OrderView } from "@/lib/erran
 import ReportButton from "@/components/matches/report-button";
 import OrderPlaces from "@/components/orders/order-places";
 import DeliveryHero, { showsDeliveryHero } from "@/components/orders/delivery-hero";
+import SendToRider from "@/components/orders/send-to-rider";
 
 // One order, live: polled every few seconds so offers and each stage
 // appear without a refresh (and a notification arrives as well).
@@ -252,8 +253,10 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
       {/* From and To (or Where), with the map and directions. */}
       <OrderPlaces
         pickup={order.pickup}
+        stops={order.stops}
         dropoff={order.dropoff}
         route={order.route}
+        riderRoute={order.riderRoute}
         job={order.category === "maintenance"}
         rider={order.viewer === "provider"}
         collapsed={hero}
@@ -403,6 +406,7 @@ function SeekerPart({ order, busy, act, confirmBox }: PartProps) {
             {t("noProviderSeeProviders")}
           </Link>
         </div>
+        {!job && <SendToRider orderId={order.id} busy={busy} send={(profileId) => act("share", { profileId })} />}
       </div>
     );
   }
@@ -500,6 +504,8 @@ function SeekerPart({ order, busy, act, confirmBox }: PartProps) {
             </div>
           ))
         )}
+        {/* Nobody has offered yet: they can hand it to a rider they know. */}
+        {!job && offers.length === 0 && !m?.sendAt && <SendToRider orderId={order.id} busy={busy} send={(profileId) => act("share", { profileId })} />}
         {confirmBox("cancel")}
       </div>
     );

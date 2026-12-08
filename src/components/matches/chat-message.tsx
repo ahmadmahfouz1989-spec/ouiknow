@@ -3,6 +3,9 @@
 import { useState } from "react";
 import VoiceNotePlayer from "./voice-note-player";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { PinIcon } from "@/components/nav-icons";
+import { mapLinks, parseLocation, parseOrderCard } from "@/lib/chat-special";
 
 export type ChatMessageData = {
   id: string;
@@ -34,6 +37,8 @@ export default function ChatMessage({
 }) {
   const t = useTranslations("Matches");
   const [viewing, setViewing] = useState(false);
+  const place = !m.audio_path && !m.image_path ? parseLocation(m.body) : null;
+  const orderCard = !m.audio_path && !m.image_path && !place ? parseOrderCard(m.body) : null;
 
   return (
     <div className="flex flex-col">
@@ -45,7 +50,7 @@ export default function ChatMessage({
       <div
         dir="auto"
         className={`max-w-[85%] sm:max-w-md rounded-2xl text-sm ${
-          m.audio_path ? "p-2" : m.image_path ? "p-1" : "px-3.5 py-2"
+          m.audio_path ? "p-2" : m.image_path || place || orderCard ? "p-1" : "px-3.5 py-2"
         } ${own ? "self-end bg-primary text-on-primary" : "self-start bg-surface-sunken text-ink"}`}
       >
         {m.image_path ? (
@@ -63,6 +68,10 @@ export default function ChatMessage({
           ) : (
             <span className="text-xs opacity-80 px-1.5">{t("voiceNoteLoading")}</span>
           )
+        ) : place ? (
+          <LocationCard place={place} own={own} />
+        ) : orderCard ? (
+          <OrderCard orderId={orderCard.orderId} number={orderCard.number} own={own} />
         ) : (
           // Either language can appear in either UI -- let the text pick
           // its own direction so brackets and punctuation land right.
@@ -112,5 +121,90 @@ function Ticks({ message: m }: { message: ChatMessageData }) {
         </svg>
       )}
     </span>
+  );
+}
+
+/** A shared position: a pin, and buttons to open it in a maps app. */
+function LocationCard({ place, own }: { place: { lat: number; lng: number }; own: boolean }) {
+  const t = useTranslations("Matches");
+  const links = mapLinks(place);
+  const chip = own ? "bg-white/15 text-on-primary hover:bg-white/25" : "bg-surface text-ink hover:bg-border";
+  return (
+    <div className="w-60 max-w-full p-2">
+      <a href={links.google} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5">
+        <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${own ? "bg-white/15" : "bg-primary/10 text-primary"}`}>
+          <PinIcon className="h-5 w-5" />
+        </span>
+        <span className="min-w-0">
+          <span className="block font-semibold">{t("locationCardTitle")}</span>
+          <span className="block truncate text-xs opacity-80 tabular-nums" dir="ltr">
+            {place.lat.toFixed(5)}, {place.lng.toFixed(5)}
+          </span>
+        </span>
+      </a>
+      <div className="mt-2 flex gap-1.5">
+        {(
+          [
+            ["google", "Google Maps"],
+            ["waze", "Waze"],
+            ["apple", "Apple"],
+          ] as const
+        ).map(([key, label]) => (
+          <a key={key} href={links[key]} target="_blank" rel="noopener noreferrer" className={`flex-1 rounded-lg px-2 py-1.5 text-center text-xs font-medium transition ${chip}`}>
+            {label}
+          </a>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * An order sent to one rider in the chat. The rider can open it to accept
+ * (with their price and time, as for any request) or turn it down here.
+ */
+function OrderCard({ orderId, number, own }: { orderId: string; number: number; own: boolean }) {
+  const t = useTranslations("Matches");
+  const [state, setState] = useState<"idle" | "working" | "declined" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+
+  async function decline() {
+    setState("working");
+    setError(null);
+    const res = await fetch(`/api/errand-orders/${orderId}/decline`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => null);
+    if (res?.ok) {
+      setState("declined");
+      return;
+    }
+    const body = await res?.json().catch(() => null);
+    setError(typeof body?.error === "string" ? body.error : t("orderCardError"));
+    setState("error");
+  }
+
+  const button = "flex-1 rounded-lg px-3 py-2 text-center text-sm font-semibold transition";
+  return (
+    <div className="w-64 max-w-full p-2.5">
+      <p className="text-xs font-medium uppercase opacity-80">{t("orderCardLabel", { number })}</p>
+      <p className="mt-0.5 font-semibold">{own ? t("orderCardSent") : t("orderCardForYou")}</p>
+      {own ? (
+        <Link href={`/orders/${orderId}`} className="mt-2 block rounded-lg bg-white/15 px-3 py-2 text-center text-sm font-medium hover:bg-white/25">
+          {t("orderCardView")}
+        </Link>
+      ) : state === "declined" ? (
+        <p className="mt-2 text-sm opacity-80">{t("orderCardDeclined")}</p>
+      ) : (
+        <>
+          <div className="mt-2 flex gap-2">
+            <Link href={`/orders/${orderId}`} className={`${button} bg-primary text-on-primary hover:bg-primary-hover`}>
+              {t("orderCardAccept")}
+            </Link>
+            <button type="button" onClick={decline} disabled={state === "working"} className={`${button} bg-surface text-ink hover:bg-border disabled:opacity-50`}>
+              {t("orderCardReject")}
+            </button>
+          </div>
+          {error && <p className="mt-1.5 text-xs text-danger">{error}</p>}
+        </>
+      )}
+    </div>
   );
 }

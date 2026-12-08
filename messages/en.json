@@ -152,7 +152,8 @@
     "voiceMessage": "🎤 Voice message",
     "photoMessage": "📷 Photo",
     "incomingCall": "📞 Incoming call — tap to answer",
-    "missedCall": "📞 Missed call"
+    "missedCall": "📞 Missed call",
+    "locationMessage": "📍 Location"
   },
   "Feed": {
     "title": "Feed",
@@ -888,7 +889,24 @@
     "receipt_delivered": "Delivered",
     "receipt_read": "Read",
     "worksRemotely": "Works online too",
-    "remoteOk": "Can be done online"
+    "remoteOk": "Can be done online",
+    "attachMenu": "Camera, photo or location",
+    "attachCamera": "Camera",
+    "attachPhoto": "Photo",
+    "attachLocation": "My location",
+    "sendingLocation": "Sending your location…",
+    "locationSendError": "Couldn't send your location — please try again.",
+    "locationDenied": "Location access is off — allow it in your phone's settings to share where you are.",
+    "locationUnavailable": "Couldn't find where you are. Check that location is on and try again.",
+    "locationCardTitle": "Location",
+    "orderCardLabel": "Order #{number}",
+    "orderCardSent": "You sent this order",
+    "orderCardForYou": "An order for you",
+    "orderCardView": "View order",
+    "orderCardAccept": "Accept",
+    "orderCardReject": "Reject",
+    "orderCardDeclined": "You turned it down.",
+    "orderCardError": "Couldn't answer — open the order and try again."
   },
   "Featured": {
     "title": "Get Verified",
@@ -1277,7 +1295,8 @@
     "specAddTitle": "Add a subcategory",
     "specAdd": "Add",
     "specError": "That didn't work. Try again.",
-    "navStore": "Store"
+    "navStore": "Store",
+    "ev_shared": "{who} sent it to {name}"
   },
   "NannyOnboarding": {
     "editTitle": "Edit your profile",
@@ -2881,7 +2900,9 @@
       "reopen_not_allowed": "Only an order with no provider, or one waiting for confirmation, can be reopened.",
       "already_closed": "This order is already closed.",
       "needs_approval": "Your Delivery & Errands profile needs to be approved first.",
-      "auto_needs_budget": "Enter a budget to take the first rider who accepts"
+      "auto_needs_budget": "Enter a budget to take the first rider who accepts",
+      "share_not_allowed": "Only an order that's still open, or that nobody took, can be sent to a rider",
+      "already_with_rider": "That rider already has this order"
     },
     "errandPhotoPickup": "Photo of what to pick up (optional)",
     "errandPhotoShopping": "Photo of what to buy (optional)",
@@ -2924,7 +2945,11 @@
     "takeFirstNeedsBudget": "Enter your budget above: the first rider who asks that much or less gets it straight away.",
     "heroTakingFirst": "The first rider who asks ${budget} or less gets it",
     "cantCancelPickedUp": "It can't be cancelled once it's picked up. Message {name} if something's wrong, or report a problem.",
-    "reportProblem": "Report a problem"
+    "reportProblem": "Report a problem",
+    "shareToRider": "Send to a rider",
+    "shareToRiderHint": "Pick a rider: it goes to them alone, and lands in your chat with them to accept or reject.",
+    "shareClose": "Close",
+    "shareSend": "Send"
   },
   "PublicProfile": {
     "serviceIn": "{service} in {place}",
@@ -3077,7 +3102,17 @@
     "manualHint": "No map needed. The rider finds it by its name, area and landmark, and can call the number.",
     "manualMissing": "Choose the area, and add the place's name or a nearby landmark.",
     "manualBadge": "Typed address",
-    "manualRiderHint": "No map pin: written by hand. Use the landmark, or call the number once you confirm."
+    "manualRiderHint": "No map pin: written by hand. Use the landmark, or call the number once you confirm.",
+    "pickupNumber": "Pickup {n}",
+    "removeStop": "Remove",
+    "addPickup": "Add another pickup",
+    "yourRoute": "Your route",
+    "youAreHere": "You",
+    "youUnknown": "You (location not shared)",
+    "legUnknown": "Distance unknown",
+    "legKmMinutes": "{km} km · about {minutes} min",
+    "routeTotal": "Total: {km} km · about {minutes} min",
+    "shareLocationForRoute": "Turn on “Share my location” on Orders to see the way from where you are."
   },
   "AccountDetails": {
     "name": "Your name",

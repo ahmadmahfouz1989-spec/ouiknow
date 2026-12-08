@@ -152,7 +152,8 @@
     "voiceMessage": "🎤 رسالة صوتية",
     "photoMessage": "📷 صورة",
     "incomingCall": "📞 مكالمة واردة — اضغط للرد",
-    "missedCall": "📞 مكالمة فائتة"
+    "missedCall": "📞 مكالمة فائتة",
+    "locationMessage": "📍 موقع"
   },
   "Feed": {
     "title": "المنشورات",
@@ -888,7 +889,24 @@
     "receipt_delivered": "وصلت",
     "receipt_read": "انقرت",
     "worksRemotely": "بيشتغل أونلاين كمان",
-    "remoteOk": "فيها تنعمل أونلاين"
+    "remoteOk": "فيها تنعمل أونلاين",
+    "attachMenu": "كاميرا، صورة أو موقع",
+    "attachCamera": "الكاميرا",
+    "attachPhoto": "صورة",
+    "attachLocation": "موقعي",
+    "sendingLocation": "عم نبعت موقعك…",
+    "locationSendError": "ما قدرنا نبعت موقعك — جرّب مرة تانية.",
+    "locationDenied": "الوصول للموقع مسكّر — سمحلو من إعدادات التلفون لتبعت وين إنت.",
+    "locationUnavailable": "ما قدرنا نعرف وين إنت. تأكد إنو الموقع شغّال وجرّب مرة تانية.",
+    "locationCardTitle": "الموقع",
+    "orderCardLabel": "طلب رقم {number}",
+    "orderCardSent": "بعتت هالطلب",
+    "orderCardForYou": "طلب إلك",
+    "orderCardView": "شوف الطلب",
+    "orderCardAccept": "قبول",
+    "orderCardReject": "رفض",
+    "orderCardDeclined": "رفضت الطلب.",
+    "orderCardError": "ما زبط — افتح الطلب وجرّب مرة تانية."
   },
   "Featured": {
     "title": "خود التوثيق",
@@ -1277,7 +1295,8 @@
     "specAddTitle": "زيد اختصاص فرعي",
     "specAdd": "زيد",
     "specError": "ما زبطت. جرّب مرة تانية.",
-    "navStore": "المتجر"
+    "navStore": "المتجر",
+    "ev_shared": "{who} بعتو لـ {name}"
   },
   "NannyOnboarding": {
     "editTitle": "تعديل ملفك الشخصي",
@@ -2881,7 +2900,9 @@
       "reopen_not_allowed": "بس الطلب اللي ما إلو مقدّم خدمة، أو اللي عم يستنّى تأكيد، فيك ترجع تفتحه.",
       "already_closed": "هالطلب مسكّر من قبل.",
       "needs_approval": "لازم ينقبل حسابك بالتوصيل والمشاوير أوّل.",
-      "auto_needs_budget": "حطّ ميزانية لناخد أوّل سائق بيقبل"
+      "auto_needs_budget": "حطّ ميزانية لناخد أوّل سائق بيقبل",
+      "share_not_allowed": "بس الطلب المفتوح، أو يلّي ما حدا أخدو، فيك تبعتو لسائق",
+      "already_with_rider": "هالسائق واصلو الطلب من قبل"
     },
     "errandPhotoPickup": "صورة للغرض اللي بدّو ينجاب (اختياري)",
     "errandPhotoShopping": "صورة للغرض اللي بدّك تشتريه (اختياري)",
@@ -2924,7 +2945,11 @@
     "takeFirstNeedsBudget": "حطّ ميزانيتك فوق: أوّل سائق بيطلب هالمبلغ أو أقل بياخد الطلب دغري.",
     "heroTakingFirst": "أوّل سائق بيطلب ${budget} أو أقل بياخده",
     "cantCancelPickedUp": "ما فيك تلغي الطلب بعد ما انستلم. راسل {name} إذا في شي غلط، أو بلّغ عن مشكلة.",
-    "reportProblem": "بلّغ عن مشكلة"
+    "reportProblem": "بلّغ عن مشكلة",
+    "shareToRider": "ابعتو لسائق",
+    "shareToRiderHint": "نقّي سائق: بيوصلو لإلو وحدو، وبيطلع بالمحادثة معو ليقبل أو يرفض.",
+    "shareClose": "سكّر",
+    "shareSend": "ابعت"
   },
   "PublicProfile": {
     "serviceIn": "{service} في {place}",
@@ -3077,7 +3102,17 @@
     "manualHint": "ما في داعي للخريطة. السائق بيلاقي المطرح من اسمو والمنطقة والمعلم، وفيه يتصل عالرقم.",
     "manualMissing": "اختار المنطقة، وزيد اسم المكان أو شي معلم قريب.",
     "manualBadge": "عنوان مكتوب",
-    "manualRiderHint": "ما في دبوس عالخريطة: العنوان مكتوب باليد. استعين بالمعلم، أو اتصل عالرقم بس تأكّد الطلب."
+    "manualRiderHint": "ما في دبوس عالخريطة: العنوان مكتوب باليد. استعين بالمعلم، أو اتصل عالرقم بس تأكّد الطلب.",
+    "pickupNumber": "الاستلام {n}",
+    "removeStop": "شيل",
+    "addPickup": "زيد مكان استلام",
+    "yourRoute": "طريقك",
+    "youAreHere": "إنت",
+    "youUnknown": "إنت (الموقع مش مشارك)",
+    "legUnknown": "المسافة مش معروفة",
+    "legKmMinutes": "{km} كم · حوالي {minutes} دقيقة",
+    "routeTotal": "المجموع: {km} كم · حوالي {minutes} دقيقة",
+    "shareLocationForRoute": "شغّل «شارك موقعي» بالطلبات لتشوف الطريق من مطرحك."
   },
   "AccountDetails": {
     "name": "اسمك",

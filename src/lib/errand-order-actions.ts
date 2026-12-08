@@ -2,9 +2,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/push";
 import { containsContactInfo } from "@/lib/content-filter";
 import { cancelSchema, offerSchema, quoteSchema } from "@/lib/validation/errand-order";
+import { z } from "zod";
+import { orderCardBody } from "@/lib/chat-special";
 import {
   activeOrderCounts,
   dispatchOrder,
+  eligibleProviders,
   ensureConversation,
   errandSettings,
   logOrderEvent,
@@ -15,6 +18,7 @@ import {
   scheduledSendAt,
   tickOrder,
   type OrderCategory,
+  type OrderService,
   type OrderStatus,
 } from "@/lib/errand-orders";
 import type { Tables, TablesUpdate } from "@/lib/supabase/database.types";
@@ -29,9 +33,9 @@ type OrderRow = Tables<"errand_orders">;
 type Actor = { userId: string; role: "seeker" | "provider" | "admin" };
 export type ActionResult = { ok: true; orderId?: string } | { ok: false; status: number; error: string; code?: string };
 
-export const SEEKER_ACTIONS = ["select", "change", "complete", "cancel", "retry"] as const;
+export const SEEKER_ACTIONS = ["select", "change", "complete", "cancel", "retry", "share"] as const;
 export const PROVIDER_ACTIONS = ["offer", "decline", "withdraw", "confirm", "refuse", "advance", "cancel"] as const;
-export const ADMIN_ACTIONS = ["resend", "widen", "reopen", "cancel"] as const;
+export const ADMIN_ACTIONS = ["resend", "widen", "reopen", "cancel", "share"] as const;
 
 const fail = (status: number, code: OrderErrorCode): ActionResult => ({ ok: false, status, ...orderError(code) });
 const now = () => new Date().toISOString();
@@ -190,6 +194,7 @@ export async function seekerAction(
           dropoff_instructions: order.dropoff_instructions,
           dropoff_contact_name: order.dropoff_contact_name,
           dropoff_contact_phone: order.dropoff_contact_phone,
+          ...(Array.isArray(order.extra_pickups) && order.extra_pickups.length > 0 ? { extra_pickups: order.extra_pickups } : {}),
           timing,
           scheduled_at: scheduledAt,
           budget_usd: order.budget_usd,
@@ -211,6 +216,8 @@ export async function seekerAction(
       await nextWaveOrClose(db, copy, actor, { quiet: true });
       return { ok: true, orderId: copy.id };
     }
+    case "share":
+      return shareOrder(db, order, actor, b, { card: true });
   }
   return fail(400, "unknown_action");
 }
@@ -371,6 +378,8 @@ export async function adminAction(db: Admin, order: OrderRow, actor: Actor, acti
       if (recipientId) await db.from("errand_order_recipients").update({ status: "not_selected" }).eq("id", recipientId);
       return { ok: true };
     }
+    case "share":
+      return shareOrder(db, order, actor, body, { card: false });
     case "cancel": {
       const reason = cancelSchema.safeParse(body ?? {}).data?.reason ?? null;
       const from: OrderStatus[] = ["open", "reserved", "accepted", "on_the_way", "arrived", "picked_up", "delivered", "no_provider"];
@@ -383,4 +392,101 @@ export async function adminAction(db: Admin, order: OrderRow, actor: Actor, acti
     }
   }
   return fail(400, "unknown_action");
+}
+
+const shareSchema = z.object({ profileId: z.string().uuid() });
+
+/**
+ * Sends an order that's still open, or that nobody took, to one rider:
+ * the customer's pick, or an admin's. It reaches them as a request like
+ * any other (their price and time, or turn it down) with the usual time
+ * to answer; an order nobody took opens again for it. From the customer,
+ * it also lands in their chat with that rider as a card with Accept and
+ * Reject. If the rider lets it go, matching carries on as before: the
+ * next riders, or "no provider" again.
+ */
+export async function shareOrder(db: Admin, order: OrderRow, actor: Actor, body: unknown, options: { card: boolean }): Promise<ActionResult> {
+  if (order.category === "maintenance") return fail(409, "share_not_allowed");
+  if (order.status !== "open" && order.status !== "no_provider") return fail(409, "share_not_allowed");
+  const parsed = shareSchema.safeParse(body);
+  if (!parsed.success) return fail(400, "rider_unavailable");
+  const profileId = parsed.data.profileId;
+
+  const settings = await errandSettings(db);
+  const [rider] = await eligibleProviders(
+    db,
+    {
+      category: order.category,
+      service: order.service as OrderService,
+      pickupDistrictId: order.pickup_district_id,
+      pickupAreaId: order.pickup_area_id,
+      seekerUserId: order.seeker_user_id,
+      pickupPoint: order.pickup_lat !== null && order.pickup_lng !== null ? { lat: order.pickup_lat, lng: order.pickup_lng } : null,
+    },
+    { limit: 1, only: profileId, maxActive: settings.max_active_orders },
+  );
+  if (!rider) return fail(409, "rider_unavailable");
+
+  const { data: rows } = await db.from("errand_order_recipients").select("id, provider_profile_id, status, rank").eq("order_id", order.id);
+  const existing = (rows ?? []).find((r) => r.provider_profile_id === profileId);
+  if (existing && (existing.status === "sent" || existing.status === "offered") && order.status === "open") return fail(409, "already_with_rider");
+
+  // Their time to answer; an open order's wave waits for them too.
+  const until = new Date(Date.now() + settings.response_seconds * 1000).toISOString();
+  if (existing) {
+    await db
+      .from("errand_order_recipients")
+      .update({ status: "sent", sent_at: now(), responded_at: null, price_usd: null, price_max_usd: null, eta_minutes: null, visit_at: null, note: null, wave: order.wave })
+      .eq("id", existing.id);
+  } else {
+    const { error } = await db.from("errand_order_recipients").insert({
+      order_id: order.id,
+      provider_profile_id: rider.profileId,
+      provider_user_id: rider.userId,
+      distance_km: rider.distanceKm,
+      rank: Math.max(0, ...(rows ?? []).map((r) => r.rank)) + 1,
+      wave: order.wave,
+    });
+    if (error) {
+      console.error("[errand-orders] share failed:", error.message);
+      return fail(409, "order_changed");
+    }
+  }
+
+  const later = order.wave_until && Date.parse(order.wave_until) > Date.parse(until) ? order.wave_until : until;
+  const reopened = order.status === "no_provider";
+  const { data: moved } = await db
+    .from("errand_orders")
+    .update({
+      status: "open",
+      wave_until: later,
+      ...(reopened
+        ? {
+            status_changed_at: now(),
+            choose_until: null,
+            open_until: new Date(Date.now() + openMinutesFor(settings, order.category) * 60_000).toISOString(),
+          }
+        : {}),
+    })
+    .eq("id", order.id)
+    .eq("status", order.status)
+    .select("id");
+  if (!moved?.length) return fail(409, "order_changed");
+
+  await logOrderEvent(db, order.id, actor, "shared", { provider_profile_id: rider.profileId, by: actor.role, ...(reopened ? { reopened: true } : {}) });
+  await notify({
+    user_id: rider.userId,
+    type: "errand_request",
+    payload: { ...payload(order), service: order.service, respond_seconds: settings.response_seconds },
+  });
+
+  if (options.card) {
+    const matchId = await ensureConversation(db, order.seeker_profile_id, rider.profileId, order.category as OrderCategory);
+    if (matchId) {
+      const origin = (process.env.APP_URL || "https://oui-know.com").replace(/\/+$/, "");
+      const { error } = await db.from("generic_messages").insert({ match_id: matchId, sender_id: order.seeker_user_id, body: orderCardBody(origin, order.number ?? 0, order.id) });
+      if (error) console.error("[errand-orders] share card not posted:", error.message);
+    }
+  }
+  return { ok: true };
 }

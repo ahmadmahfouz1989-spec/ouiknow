@@ -2,7 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ratingAggregatesByUser, type RatingAggregate } from "@/lib/ratings";
 import { distanceKm, type OrderStatus } from "@/lib/errand-orders";
 import type { Tables } from "@/lib/supabase/database.types";
-import { orderEta, type OrderEta } from "@/lib/order-eta";
+import { minutesByDistance, orderEta, type OrderEta } from "@/lib/order-eta";
 
 // What each side sees of an order. The customer sees the offers (price,
 // time, the provider's name, photo, rating and distance) but not who
@@ -33,6 +33,20 @@ export type OrderPlace = {
   /** Who to ask for there: the confirmed rider, the customer and admins only. */
   contactName: string | null;
   contactPhone: string | null;
+};
+
+/**
+ * For a rider: from where they are (A) to the pickup (B), any more pickups,
+ * then the drop-off (C) -- each leg's straight-line km and rough minutes by
+ * road. `from` is null when we don't know where they are.
+ */
+export type RiderRoute = {
+  from: { lat: number; lng: number } | null;
+  /** Their position is from their phone a few minutes ago (not their area). */
+  live: boolean;
+  legs: { to: "pickup" | "stop" | "dropoff"; km: number | null; minutes: number | null }[];
+  totalKm: number | null;
+  totalMinutes: number | null;
 };
 
 /** Pickup to drop-off: straight-line km and a Google Maps directions link. */
@@ -90,8 +104,12 @@ export type OrderView = {
   /** Short-lived links to the job's photos. */
   photoUrls: string[];
   pickup: OrderPlace;
+  /** More places to pick up from, in order, after `pickup`. */
+  stops: OrderPlace[];
   dropoff: OrderPlace | null;
   route: OrderRoute;
+  /** Rider only: their way there and on, leg by leg. */
+  riderRoute: RiderRoute | null;
   timing: string;
   scheduledAt: string | null;
   budgetUsd: number | null;
@@ -155,9 +173,10 @@ async function placeNames(db: Admin, ids: (string | null)[]): Promise<Map<string
 
 const mapsPoint = (p: { lat: number; lng: number }) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 
-/** Google Maps: directions from pickup to drop-off, or the pickup alone. Opens the Maps app on phones. */
-function mapsLink(from: { lat: number; lng: number } | null, to: { lat: number; lng: number } | null): string | null {
-  if (from && to) return `https://www.google.com/maps/dir/?api=1&origin=${mapsPoint(from)}&destination=${mapsPoint(to)}&travelmode=driving`;
+/** Google Maps: directions from pickup (through any more pickups) to drop-off, or the pickup alone. Opens the Maps app on phones. */
+function mapsLink(from: { lat: number; lng: number } | null, to: { lat: number; lng: number } | null, via: { lat: number; lng: number }[] = []): string | null {
+  const waypoints = via.length ? `&waypoints=${via.map(mapsPoint).join("%7C")}` : "";
+  if (from && to) return `https://www.google.com/maps/dir/?api=1&origin=${mapsPoint(from)}&destination=${mapsPoint(to)}${waypoints}&travelmode=driving`;
   const one = from ?? to;
   return one ? `https://www.google.com/maps/search/?api=1&query=${mapsPoint(one)}` : null;
 }
@@ -258,11 +277,35 @@ export async function orderView(db: Admin, order: OrderRow, viewer: Viewer, view
   // see the area, like a delivery's drop-off; the one who confirms, the spot.
   const pickupPlace = place("pickup", full || order.service !== "moto_taxi");
   const dropoffPlace = order.dropoff_district_id ? place("dropoff", full) : null;
-  const routeKm = pickupPlace.point && dropoffPlace?.point ? distanceKm({ lat: pickupPlace.point.lat, lon: pickupPlace.point.lng }, { lat: dropoffPlace.point.lat, lon: dropoffPlace.point.lng }) : null;
+  // More shops: shown like the first pickup (exact; contacts once confirmed).
+  const stops: OrderPlace[] = extraPickupsOf(order).map((p) => {
+    const own = p.lat !== null && p.lng !== null ? { lat: p.lat, lng: p.lng } : null;
+    return {
+      district: null,
+      area: null,
+      manual: !own,
+      detail: p.detail,
+      point: own,
+      approximate: false,
+      address: p.address,
+      name: p.name,
+      instructions: p.instructions,
+      contactName: full ? p.contactName : null,
+      contactPhone: full ? p.contactPhone : null,
+    };
+  });
+  const km2 = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => distanceKm({ lat: a.lat, lon: a.lng }, { lat: b.lat, lon: b.lng });
+  // Pickup, each stop that has a point, then the drop-off.
+  const path = [pickupPlace.point, ...stops.map((s) => s.point), dropoffPlace?.point ?? null];
+  const known = path.filter((p): p is { lat: number; lng: number } => !!p);
+  const routeKm =
+    pickupPlace.point && dropoffPlace?.point
+      ? Math.round(known.slice(1).reduce((sum, p, i) => sum + km2(known[i], p), 0) * 10) / 10
+      : null;
   const route: OrderRoute = {
     km: routeKm,
     approximate: pickupPlace.approximate || !!dropoffPlace?.approximate,
-    mapsUrl: mapsLink(pickupPlace.point, dropoffPlace?.point ?? null),
+    mapsUrl: mapsLink(pickupPlace.point, dropoffPlace?.point ?? null, stops.flatMap((s) => (s.point ? [s.point] : []))),
   };
 
   const shown =
@@ -290,6 +333,46 @@ export async function orderView(db: Admin, order: OrderRow, viewer: Viewer, view
 
   const delivery = order.category !== "maintenance";
   const mineRow = viewer === "provider" ? all.find((r) => r.provider_user_id === viewerUserId) : undefined;
+
+  // The rider's own way: from where their phone is (during the delivery,
+  // or shared while Available), to the pickup, any more pickups, the drop-off.
+  let riderRoute: RiderRoute | null = null;
+  const riderProfileId = viewer === "provider" ? (order.provider_user_id === viewerUserId ? order.provider_profile_id : mineRow?.provider_profile_id) : null;
+  if (delivery && riderProfileId && !["delivered", "completed", "cancelled", "no_provider"].includes(order.status)) {
+    const [{ data: tracking }, { data: shared }] = await Promise.all([
+      order.provider_user_id === viewerUserId ? db.from("errand_order_tracking").select("lat, lng, located_at").eq("order_id", order.id).maybeSingle() : Promise.resolve({ data: null }),
+      db.from("rider_locations").select("lat, lng, located_at").eq("profile_id", riderProfileId).maybeSingle(),
+    ]);
+    const freshEnough = (at: string | undefined, ms: number) => !!at && Date.now() - Date.parse(at) < ms;
+    const here =
+      tracking && freshEnough(tracking.located_at, TRACKING_FRESH_MS)
+        ? { lat: tracking.lat, lng: tracking.lng }
+        : shared && freshEnough(shared.located_at, 20 * 60_000)
+          ? { lat: shared.lat, lng: shared.lng }
+          : null;
+    // Once it's picked up, the way left is to the drop-off.
+    const pickedUp = order.status === "picked_up";
+    const targets: { to: "pickup" | "stop" | "dropoff"; point: { lat: number; lng: number } | null }[] = [
+      ...(pickedUp ? [] : [{ to: "pickup" as const, point: pickupPlace.point }, ...stops.map((s) => ({ to: "stop" as const, point: s.point }))]),
+      ...(dropoffPlace ? [{ to: "dropoff" as const, point: dropoffPlace.point }] : []),
+    ];
+    let at = here;
+    const legs = targets.map((t) => {
+      // Without their position, the first leg is the distance when it was sent to them.
+      const km = at && t.point ? km2(at, t.point) : t.to === "pickup" && !at && mineRow?.distance_km != null ? Number(mineRow.distance_km) : null;
+      const minutes = at && t.point ? minutesByDistance(at, t.point) : km !== null ? Math.max(1, Math.ceil(((km * 1.4) / 25) * 60)) : null;
+      if (t.point) at = t.point;
+      return { to: t.to, km: km === null ? null : Math.round(km * 10) / 10, minutes };
+    });
+    const allKnown = legs.length > 0 && legs.every((l) => l.km !== null);
+    riderRoute = {
+      from: here,
+      live: !!here,
+      legs,
+      totalKm: allKnown ? Math.round(legs.reduce((s, l) => s + (l.km ?? 0), 0) * 10) / 10 : null,
+      totalMinutes: allKnown ? legs.reduce((s, l) => s + (l.minutes ?? 0), 0) : null,
+    };
+  }
   const timeline = (events ?? [])
     .filter((e) => e.type === "status" || e.type === "created")
     .map((e) => ({ status: e.type === "created" ? "open" : String((e.detail as { status?: unknown })?.status ?? ""), at: e.created_at }));
@@ -323,8 +406,10 @@ export async function orderView(db: Admin, order: OrderRow, viewer: Viewer, view
     description: order.description,
     photoUrls: await photoLinks(db, order.photo_paths),
     pickup: pickupPlace,
+    stops,
     dropoff: dropoffPlace,
     route,
+    riderRoute,
     timing: order.timing,
     scheduledAt: order.scheduled_at,
     budgetUsd: order.budget_usd,
@@ -444,3 +529,39 @@ export async function orderSummaries(db: Admin, orders: OrderRow[]) {
 }
 
 export type OrderSummary = Awaited<ReturnType<typeof orderSummaries>>[number];
+
+type ExtraPickup = {
+  lat: number | null;
+  lng: number | null;
+  address: string | null;
+  name: string | null;
+  instructions: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  detail: string | null;
+};
+
+/** The order's extra pickups, read defensively (an order from before the column has none). */
+export function extraPickupsOf(order: { extra_pickups?: unknown }): ExtraPickup[] {
+  const raw = Array.isArray(order.extra_pickups) ? order.extra_pickups : [];
+  const text = (v: unknown) => (typeof v === "string" && v.trim() ? v : null);
+  const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  return raw.flatMap((p) => {
+    if (!p || typeof p !== "object") return [];
+    const o = p as Record<string, unknown>;
+    const lat = num(o.lat);
+    const lng = num(o.lng);
+    return [
+      {
+        lat: lat !== null && lng !== null ? lat : null,
+        lng: lat !== null && lng !== null ? lng : null,
+        address: text(o.address),
+        name: text(o.name),
+        instructions: text(o.instructions),
+        contactName: text(o.contactName),
+        contactPhone: text(o.contactPhone),
+        detail: text(o.detail),
+      },
+    ];
+  });
+}

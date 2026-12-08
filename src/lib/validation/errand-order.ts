@@ -41,6 +41,21 @@ const placeText = {
   contactName: z.string().trim().max(80, "That's too long").optional(),
 };
 
+/** Shopping & Errands from several shops: more places to pick up from, in order. */
+export const MAX_EXTRA_PICKUPS = 4;
+export const SERVICES_WITH_STOPS = ["delivery", "shopping"] as const;
+const extraPickup = z
+  .object({
+    point: point.nullable().optional(),
+    address: placeText.address,
+    name: placeText.name,
+    instructions: placeText.instructions,
+    contactName: placeText.contactName,
+    contactPhone: phone,
+    detail,
+  })
+  .refine((p) => !!p.point || !!p.address || !!p.name || !!p.detail, "Choose where");
+
 // Services that go from one place to another ask where to.
 export const NEEDS_DROPOFF = ["delivery", "shopping", "moto_taxi"] as const;
 
@@ -71,6 +86,7 @@ export const orderCreateSchema = z
     dropoffInstructions: placeText.instructions,
     dropoffContactName: placeText.contactName,
     dropoffContactPhone: phone,
+    extraPickups: z.array(extraPickup).max(MAX_EXTRA_PICKUPS, "Up to 4 more pickups").default([]),
     timing: z.enum(TIMINGS, "Choose when"),
     scheduledAt: z
       .string()
@@ -107,6 +123,9 @@ export const orderCreateSchema = z
     }
     if ((NEEDS_DROPOFF as readonly string[]).includes(o.service) && !o.dropoffDistrictId && !o.dropoffPoint) {
       ctx.addIssue({ code: "custom", path: ["dropoffDistrictId"], message: "Choose where to" });
+    }
+    if (o.extraPickups.length > 0 && !(SERVICES_WITH_STOPS as readonly string[]).includes(o.service)) {
+      ctx.addIssue({ code: "custom", path: ["extraPickups"], message: "Only deliveries and shopping have more pickups" });
     }
     if (o.autoAccept && !(o.budgetUsd && o.budgetUsd > 0)) {
       ctx.addIssue({ code: "custom", path: ["budgetUsd"], message: "Enter a budget to take the first rider" });

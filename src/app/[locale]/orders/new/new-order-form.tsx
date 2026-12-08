@@ -11,7 +11,7 @@ import MapPlacePicker from "@/components/orders/map-place-picker";
 import { emptyMapPlace, mapsEnabled, placePoint, placeReady, type MapPlace } from "@/lib/google-maps";
 import { straightLineKm } from "@/lib/place-input";
 import { ERRAND_SERVICES, type ErrandService } from "@/lib/validation/errands";
-import { NEEDS_DROPOFF } from "@/lib/validation/errand-order";
+import { MAX_EXTRA_PICKUPS, NEEDS_DROPOFF, SERVICES_WITH_STOPS } from "@/lib/validation/errand-order";
 import { Avatar } from "@/app/[locale]/feed/feed-shared";
 import ErrandServiceIcon from "@/components/errand-service-icon";
 import { useOrderErrorText } from "@/components/orders/order-bits";
@@ -98,6 +98,9 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
   const [pickupMap, setPickupMap] = useState<MapPlace>(prefill?.pickupMap ?? emptyMapPlace);
   const [dropoffMap, setDropoffMap] = useState<MapPlace>(prefill?.dropoffMap ?? emptyMapPlace);
   const ride = service === "moto_taxi";
+  // Shopping & Errands from several shops: more places to pick up from.
+  const [stops, setStops] = useState<MapPlace[]>([]);
+  const canStop = useMap && (SERVICES_WITH_STOPS as readonly string[]).includes(service);
   // A photo of what to pick up (or buy): uploaded as chosen, sent with the order.
   const [photos, setPhotos] = useState<OrderPhoto[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -310,6 +313,17 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
         scheduledAt: timing === "scheduled" && scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
         budgetUsd: budget ? Number(budget) : undefined,
         fullName: askName ? fullName.trim() : undefined,
+        extraPickups: canStop
+          ? stops.filter(placeReady).map((m) => ({
+              point: placePoint(m),
+              address: m.address.trim() || undefined,
+              name: m.name.trim() || undefined,
+              instructions: m.instructions.trim() || undefined,
+              contactName: (!m.manual && m.contactName.trim()) || undefined,
+              contactPhone: m.contactPhone.trim() || undefined,
+              detail: (m.manual && m.landmark?.trim()) || undefined,
+            }))
+          : undefined,
         providerProfileId: chosenRider?.profileId,
         autoAccept: takeFirst || undefined,
         // A ride has nothing to pick up.
@@ -440,6 +454,24 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
             {stillMissing("pickup") && <p className="text-sm text-danger">{tp(pickupMap.manual ? "manualMissing" : needsDropoff ? "pickupMissing" : "placeMissing")}</p>}
             <MapPlacePicker kind="pickup" value={pickupMap} onChange={setPickupMap} ride={ride} />
           </section>
+          {canStop &&
+            stops.map((stop, i) => (
+              <section key={i} className={ui.card + " flex flex-col gap-3 p-4"}>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-semibold text-ink">{tp("pickupNumber", { n: i + 2 })}</h2>
+                  <button type="button" className={ui.buttonGhost + " text-sm text-danger!"} onClick={() => setStops((all) => all.filter((_, j) => j !== i))}>
+                    {tp("removeStop")}
+                  </button>
+                </div>
+                <MapPlacePicker kind="pickup" value={stop} onChange={(m) => setStops((all) => all.map((s, j) => (j === i ? m : s)))} />
+              </section>
+            ))}
+          {canStop && stops.length < MAX_EXTRA_PICKUPS && (
+            <button type="button" className={ui.buttonSecondary + " gap-1.5 self-start"} onClick={() => setStops((all) => [...all, emptyMapPlace])}>
+              <span aria-hidden className="text-lg leading-none">+</span>
+              {tp("addPickup")}
+            </button>
+          )}
           {needsDropoff && (placeReady(pickupMap) || placeReady(dropoffMap)) && (
             <button
               type="button"

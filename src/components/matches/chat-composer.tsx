@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { SendIcon, MicIcon, TrashIcon, PhotoIcon } from "@/components/nav-icons";
+import { SendIcon, MicIcon, TrashIcon, PhotoIcon, CameraIcon, PinIcon } from "@/components/nav-icons";
 import { VOICE_NOTES_ENABLED, formatAudioDuration } from "@/lib/voice-notes";
 import { ui } from "@/lib/ui";
 
@@ -18,7 +18,10 @@ function coarsePointer() {
   return typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 }
 
-/** The bar under a chat thread: type and send, send a photo, or record a voice note. */
+/**
+ * The bar under a chat thread: type and send, record a voice note, or tap
+ * + for the camera, a photo from the phone, or where you are now.
+ */
 export default function ChatComposer({
   compact,
   draft,
@@ -33,6 +36,8 @@ export default function ChatComposer({
   onCancelRecording,
   onPickPhoto,
   sendingPhoto,
+  onShareLocation,
+  sendingLocation,
 }: {
   compact: boolean;
   draft: string;
@@ -47,10 +52,26 @@ export default function ChatComposer({
   onCancelRecording: () => void;
   onPickPhoto: (file: File) => void;
   sendingPhoto: boolean;
+  onShareLocation: () => void;
+  sendingLocation: boolean;
 }) {
   const t = useTranslations("Matches");
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const photoInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const busy = sendingPhoto || sendingLocation;
+  function choose(key: "camera" | "photo" | "location") {
+    setMenuOpen(false);
+    if (key === "camera") cameraInput.current?.click();
+    else if (key === "photo") photoInput.current?.click();
+    else onShareLocation();
+  }
+  const pick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) onPickPhoto(file);
+  };
   // Fit the box to its text whenever it changes from outside too (a saved
   // draft coming back, or cleared after sending).
   useEffect(() => {
@@ -85,27 +106,53 @@ export default function ChatComposer({
         </>
       ) : (
         <>
-          <button
-            type="button"
-            onClick={() => photoInput.current?.click()}
-            disabled={uploading || sendingPhoto}
-            aria-label={sendingPhoto ? t("sendingPhoto") : t("sendPhoto")}
-            title={t("sendPhoto")}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-surface-sunken hover:text-ink disabled:opacity-50"
-          >
-            {sendingPhoto ? <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <PhotoIcon className="h-6 w-6" />}
-          </button>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) onPickPhoto(file);
-            }}
-          />
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              disabled={uploading || busy}
+              aria-label={busy ? t(sendingLocation ? "sendingLocation" : "sendingPhoto") : t("attachMenu")}
+              aria-expanded={menuOpen}
+              aria-haspopup="menu"
+              title={t("attachMenu")}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-sunken hover:text-ink disabled:opacity-50"
+            >
+              {busy ? (
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-current border-t-transparent" />
+              ) : (
+                <svg viewBox="0 0 24 24" className={`h-6 w-6 transition-transform ${menuOpen ? "rotate-45" : ""}`} fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+                  <path d="M12 5v14M5 12h14" strokeLinecap="round" />
+                </svg>
+              )}
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setMenuOpen(false)} aria-hidden />
+                <div role="menu" className="absolute bottom-full start-0 z-50 mb-2 w-52 overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
+                  {(
+                    [
+                      { key: "camera", label: t("attachCamera"), icon: <CameraIcon className="h-5 w-5" /> },
+                      { key: "photo", label: t("attachPhoto"), icon: <PhotoIcon className="h-5 w-5" /> },
+                      { key: "location", label: t("attachLocation"), icon: <PinIcon className="h-5 w-5" /> },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      role="menuitem"
+                      onClick={() => choose(item.key)}
+                      className="flex w-full items-center gap-3 px-4 py-3 text-start text-sm text-ink transition hover:bg-surface-sunken"
+                    >
+                      <span className="text-primary">{item.icon}</span>
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+          <input ref={photoInput} type="file" accept="image/*" hidden onChange={pick} />
+          <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={pick} />
           <textarea
             ref={boxRef}
             rows={1}

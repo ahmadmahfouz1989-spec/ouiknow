@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { locationBody } from "@/lib/chat-special";
 import { useLocale, useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { ui } from "@/lib/ui";
@@ -122,6 +123,7 @@ export default function ChatThread({
   const userIdRef = useRef<string | null>(null);
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [sendingPhoto, setSendingPhoto] = useState(false);
+  const [sendingLocation, setSendingLocation] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -489,6 +491,50 @@ export default function ChatThread({
     }
   }
 
+  // Where I am now, as a map card -- so nobody has to call to ask.
+  function shareLocation() {
+    if (sendingLocation) return;
+    setUploadError(null);
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      setUploadError(t("locationUnavailable"));
+      return;
+    }
+    setSendingLocation(true);
+    haptic();
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const res = await fetch(threadUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ body: locationBody(pos.coords.latitude, pos.coords.longitude) }),
+          });
+          if (!res.ok) {
+            setUploadError(await refusalText(res, t("locationSendError")));
+            return;
+          }
+          const { message } = await res.json();
+          isNearBottomRef.current = true;
+          setMessages((prev) => {
+            const list = prev ?? [];
+            if (list.some((m) => m.id === message.id)) return list;
+            return [...list, message];
+          });
+          onMessageRef.current?.(message);
+        } catch {
+          setUploadError(t("locationSendError"));
+        } finally {
+          setSendingLocation(false);
+        }
+      },
+      (e) => {
+        setSendingLocation(false);
+        setUploadError(t(e.code === e.PERMISSION_DENIED ? "locationDenied" : "locationUnavailable"));
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
+    );
+  }
+
   function formatTime(iso: string) {
     return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
   }
@@ -613,6 +659,8 @@ export default function ChatThread({
         onCancelRecording={recorder.cancel}
         onPickPhoto={sendPhoto}
         sendingPhoto={sendingPhoto}
+        onShareLocation={shareLocation}
+        sendingLocation={sendingLocation}
       />
     </div>
   );

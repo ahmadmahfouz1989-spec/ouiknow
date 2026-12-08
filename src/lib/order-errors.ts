@@ -51,6 +51,9 @@ export const ORDER_ERRORS = {
   no_more_providers: "No other eligible provider is available right now",
   reopen_not_allowed: "Only an order with no provider, or one waiting for confirmation, can be reopened",
   already_closed: "This order is already closed",
+  // Sending an order to one rider
+  share_not_allowed: "Only an order that's still open, or that nobody took, can be sent to a rider",
+  already_with_rider: "That rider already has this order",
   // Rider availability
   needs_approval: "Your Delivery & Errands provider profile needs to be approved first",
 } as const;

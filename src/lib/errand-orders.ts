@@ -264,6 +264,10 @@ async function missRates(db: Admin, profileIds: string[]): Promise<Map<string, n
  * With `nearbyKm`, coverage gives way to distance: available riders that
  * close, for when nobody covering the district can take the order.
  *
+ * With `alsoNearKm`, riders that close to the pickup join the ones covering
+ * its district, all ranked by distance together: a rider 2 km away across
+ * a district line comes before one 20 km away who ticked the district.
+ *
  * A repair job instead goes to tradespeople of that trade anywhere in the
  * governorate (nearest first): there are fewer of them, they travel, and
  * they have no Available switch or one-job limit.
@@ -280,7 +284,7 @@ export async function eligibleProviders(
     pickupPoint?: { lat: number; lng: number } | null;
   },
   // nearbyKm: everyone that close instead of everyone covering the district.
-  options: { exclude?: string[]; limit: number; maxActive?: number; nearbyKm?: number; anywhere?: boolean; only?: string; freshMinutes?: number },
+  options: { exclude?: string[]; limit: number; maxActive?: number; nearbyKm?: number; alsoNearKm?: number; anywhere?: boolean; only?: string; freshMinutes?: number },
 ): Promise<Candidate[]> {
   const jobs = order.category === "maintenance";
   const categoryId = await categoryIdOf(db, jobs ? "maintenance" : "errands");
@@ -321,6 +325,8 @@ export async function eligibleProviders(
   const live = jobs ? new Map<string, Point>() : await freshRiderPoints(db, offeringService.map((p) => p.id), options.freshMinutes ?? DEFAULT_SETTINGS.location_fresh_minutes);
   const rangeOf = (a: Record<string, unknown>) => (typeof a.maxDistanceKm === "number" && a.maxDistanceKm > 0 ? a.maxDistanceKm : DEFAULT_RIDER_RANGE_KM);
 
+  // Riders kept only because they might be close (alsoNearKm): checked by distance below.
+  const maybeNear = new Set<string>();
   const offering = offeringService.filter((p) => {
     const a = (p.attributes ?? {}) as Record<string, unknown>;
     const seekerPlace = { governorateId: pickupGovernorate, districtId: order.pickupDistrictId };
@@ -336,7 +342,12 @@ export async function eligibleProviders(
     if (options.nearbyKm !== undefined) return hasDistrict || !!here;
     const covers = hasDistrict ? score === 1 : score > 0;
     const inRange = !!here && !!pickupPoint && distanceKm(pickupPoint, here) <= rangeOf(a);
-    return covers || inRange;
+    if (covers || inRange) return true;
+    if (options.alsoNearKm && (hasDistrict || !!here)) {
+      maybeNear.add(p.id);
+      return true;
+    }
+    return false;
   });
   if (offering.length === 0) return [];
 
@@ -359,7 +370,11 @@ export async function eligibleProviders(
     jobs ? Promise.resolve(new Map<string, number>()) : missRates(db, free.map((p) => p.id)),
   ]);
   const ranked = free.map((p) => {
-    const home = points.get(attr(p, "areaId") ?? "") ?? points.get(attr(p, "districtId") ?? "") ?? points.get(p.location_id ?? "");
+    // A rider who only gave a governorate could be anywhere in it: its centre
+    // says nothing about how close they are, so a delivery treats them as
+    // unknown (asked after everyone whose place is known).
+    const home =
+      points.get(attr(p, "areaId") ?? "") ?? points.get(attr(p, "districtId") ?? "") ?? (jobs ? points.get(p.location_id ?? "") : undefined);
     const at = live.get(p.id) ?? home ?? null;
     const km = pickupPoint && at ? distanceKm(pickupPoint, at) : null;
     const penalty = (misses.get(p.id) ?? 0) * MISS_PENALTY_KM + (!jobs && !p.available_now ? OFFLINE_PENALTY_KM : 0);
@@ -368,7 +383,12 @@ export async function eligibleProviders(
   // Unknown distances last; ties broken by id so the order is stable.
   ranked.sort((a, b) => a.rank - b.rank || a.profileId.localeCompare(b.profileId));
   const reach = options.nearbyKm;
-  const within = reach === undefined ? ranked : ranked.filter((r) => r.distanceKm !== null && r.distanceKm <= reach);
+  const near = options.alsoNearKm ?? 0;
+  const within = ranked.filter((r) => {
+    const close = r.distanceKm !== null && r.distanceKm <= (reach ?? near);
+    if (reach !== undefined) return close;
+    return !maybeNear.has(r.profileId) || close;
+  });
   return within.slice(0, options.limit).map((c) => ({ profileId: c.profileId, userId: c.userId, distanceKm: c.distanceKm, point: c.point, live: c.live }));
 }
 
@@ -486,7 +506,10 @@ async function sendWave(db: Admin, order: OrderRow, actor: OrderActor, options: 
     freshMinutes: settings.location_fresh_minutes,
   };
   const chosen = order.chosen_provider_profile_id;
-  const candidates = chosen ? [] : await eligibleProviders(db, asked, reach);
+  // Riders covering the district and riders close to the pickup, nearest
+  // first together: being across a district line doesn't put a close rider
+  // behind one far away.
+  const candidates = chosen ? [] : await eligibleProviders(db, asked, { ...reach, alsoNearKm: settings.nearby_fallback_km || undefined });
 
   const max = settings.max_radius_km;
   const before = order.radius_km !== null ? Number(order.radius_km) : null;

@@ -66,19 +66,29 @@ describe("riders near the pickup", () => {
     expect(await askedIn(o.id)).toEqual([hadi]);
     expect(await status(o.id)).toBe("open");
     const { data: events } = await admin.from("errand_order_events").select("type, detail").eq("order_id", o.id).eq("type", "wave_sent");
-    expect(events![0].detail).toMatchObject({ nearby_km: 10, count: 1 });
+    expect(events![0].detail).toMatchObject({ count: 1 });
     await parkAll();
   });
 
-  it("riders covering the district come first; close ones wait until they can't", async () => {
+  it("the nearest rider goes first, even across a district line", async () => {
+    // Chiyah is ~4 km from Beirut's centre and ~17 km from Baabda's.
     const closeBy = await rider("nearby-second", beirut);
     const covering = await rider("nearby-covering", baabda);
     const o = await order();
     await nextWaveOrClose(admin, o, asCustomer(customer), { quiet: true });
-    expect(await askedIn(o.id)).toEqual([covering]);
+    expect(await askedIn(o.id)).toEqual([closeBy]);
     const moved = (await admin.from("errand_orders").select("*").eq("id", o.id).single()).data!;
     expect(await nextWaveOrClose(admin, moved, asCustomer(customer), { quiet: true })).toBe(1);
     expect(await askedIn(o.id)).toEqual(expect.arrayContaining([covering, closeBy]));
+    await parkAll();
+  });
+
+  it("a far rider who ticked the district doesn't beat a close one", async () => {
+    const far = await rider("nearby-far-cover", tripoli, { cover: [baabda.id] });
+    const near = await rider("nearby-near", beirut);
+    const asked = { service: "delivery" as const, pickupDistrictId: baabda.id, pickupAreaId: null, seekerUserId: customer.id, pickupPoint: CHIYAH };
+    const ranked = (await eligibleProviders(admin, asked, { limit: 10, maxActive: 1, alsoNearKm: 10 })).map((c) => c.profileId);
+    expect(ranked).toEqual([near, far]);
     await parkAll();
   });
 

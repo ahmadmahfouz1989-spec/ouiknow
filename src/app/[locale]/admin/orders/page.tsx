@@ -8,6 +8,7 @@ import AdminPageHeader from "@/components/admin/admin-page-header";
 import { getJson, request } from "@/lib/request";
 import { OrderStatusBadge, placeLabel, useServiceLabel, useStatusLabel } from "@/components/orders/order-bits";
 import type { OrderSummary, OrderView } from "@/lib/errand-order-view";
+import SendToRider from "@/components/orders/send-to-rider";
 
 const STATUSES = ["open", "reserved", "accepted", "on_the_way", "arrived", "picked_up", "delivered", "completed", "cancelled", "no_provider"];
 
@@ -55,19 +56,20 @@ export default function AdminOrdersPage() {
     };
   }, [openId, reload]);
 
-  async function act(action: "resend" | "widen" | "reopen" | "cancel") {
-    if (!openId) return;
+  async function act(action: "resend" | "widen" | "reopen" | "cancel" | "share", extra: Record<string, unknown> = {}) {
+    if (!openId) return false;
     setBusy(true);
     setError(null);
     const res = await request(`/api/admin/errand-orders/${openId}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action }),
+      body: JSON.stringify({ action, ...extra }),
     });
     const body = await res?.json().catch(() => null);
     setBusy(false);
     if (!res?.ok) setError(typeof body?.error === "string" ? body.error : to("error"));
     setReload((n) => n + 1);
+    return !!res?.ok;
   }
 
   const describe = useEventText();
@@ -150,6 +152,9 @@ export default function AdminOrdersPage() {
                     <button type="button" disabled={busy} className={ui.buttonSecondary} onClick={() => act("widen")}>
                       {t("widenSearch")}
                     </button>
+                  )}
+                  {(detail.status === "no_provider" || detail.status === "open") && detail.category !== "maintenance" && (
+                    <SendToRider orderId={detail.id} busy={busy} send={(profileId) => act("share", { profileId })} />
                   )}
                   {(detail.status === "no_provider" || detail.status === "reserved") && (
                     <button type="button" disabled={busy} className={ui.buttonSecondary} onClick={() => act("reopen")}>
@@ -272,6 +277,8 @@ function useEventText() {
         return t("ev_provider_dropped", { name: nameOf(d.provider_profile_id) }) + (d.reason ? " — " + d.reason : "");
       case "busy_elsewhere":
         return t("ev_busy_elsewhere", { name: nameOf(d.provider_profile_id) });
+      case "shared":
+        return t("ev_shared", { who: actor, name: nameOf(d.provider_profile_id) });
       case "admin_resent":
         return t("ev_admin_resent");
       case "admin_widened":
