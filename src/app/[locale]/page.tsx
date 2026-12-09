@@ -10,7 +10,7 @@ import SignOutButton from "@/components/sign-out-button";
 import CreateProfileIllustration from "@/components/illustrations/create-profile-illustration";
 import MatchIllustration from "@/components/illustrations/match-illustration";
 import ConnectIllustration from "@/components/illustrations/connect-illustration";
-import { nearbyProviders } from "@/lib/search";
+import { visitorNearby } from "@/lib/search";
 import CategoryGrid from "@/components/category-grid";
 import { getCategories } from "@/lib/categories";
 import { ui } from "@/lib/ui";
@@ -62,7 +62,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const bullets = [t("bullet1"), t("bullet2"), t("bullet3")];
 
   // Real providers with a photo, not made-up examples.
-  const people = (await nearbyProviders(null, null, locale, 8)).people;
+  const people = (await visitorNearby(null, locale, 8)).people;
   const liveCategoryCount = categories.filter((c) => c.status === "live").length;
 
   return (

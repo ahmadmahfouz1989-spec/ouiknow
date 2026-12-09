@@ -322,3 +322,20 @@ export async function search(query: string, region: string | null, userId: strin
     })),
   };
 }
+
+/**
+ * "People near you" for someone not signed in -- the same for every
+ * visitor in an area, so it's kept a minute. Uptime checks and link
+ * crawlers load the home page every minute; this spares the database.
+ */
+const VISITOR_TTL_MS = 60_000;
+const visitorCache = new Map<string, { at: number; value: Awaited<ReturnType<typeof nearbyProviders>> }>();
+export async function visitorNearby(region: string | null, locale: string, limit = 12) {
+  const key = `${region ?? ""}|${locale}|${limit}`;
+  const hit = visitorCache.get(key);
+  if (hit && Date.now() - hit.at < VISITOR_TTL_MS) return hit.value;
+  const value = await nearbyProviders(region, null, locale, limit);
+  if (visitorCache.size > 200) visitorCache.clear();
+  visitorCache.set(key, { at: Date.now(), value });
+  return value;
+}

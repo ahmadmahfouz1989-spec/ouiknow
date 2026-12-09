@@ -8,7 +8,7 @@ import { storeIsOpen } from "@/lib/store";
 import { BagIcon } from "@/components/home-icons";
 import { normalizeServiceText } from "@/lib/service-text";
 import { createClient } from "@/lib/supabase/server";
-import { nearbyProviders } from "@/lib/search";
+import { nearbyProviders, visitorNearby } from "@/lib/search";
 import { canSeePoints } from "@/lib/points";
 import { REGION_COOKIE } from "@/lib/region";
 import VerifiedCheck from "@/components/verified-check";
@@ -72,6 +72,7 @@ async function weakestProfile(
  */
 const HOME_TILES = 11;
 
+
 export default async function Discover() {
   const t = await getTranslations("Discover");
   // ouiKnow Store: shown once it's open and has something to sell.
@@ -102,7 +103,7 @@ export default async function Discover() {
 
   const region = (await cookies()).get(REGION_COOKIE)?.value || null;
   const [nearby, { data: place }] = await Promise.all([
-    nearbyProviders(region, user?.id ?? null, locale),
+    user ? nearbyProviders(region, user.id, locale) : visitorNearby(region, locale),
     region ? supabase.from("locations").select("name_en, name_ar").eq("id", region).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const regionName = place ? (locale === "ar" ? place.name_ar : place.name_en) : null;

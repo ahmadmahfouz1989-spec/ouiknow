@@ -1676,6 +1676,9 @@ isOneToOne: false
 "current_user_is_active":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"errand_tick_due":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "generic_message_summaries_for_matches":
 { Args: { "p_match_ids": (string)[],"p_user_id": string }; Returns: {
               "last_body": string,"last_created_at": string,"match_id": string,"unread_count": number

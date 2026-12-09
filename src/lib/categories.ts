@@ -13,13 +13,22 @@ export type Category = {
   sort_order: number;
 };
 
+// The services hardly ever change (only by migrations), and every page
+// asks for them: kept a minute, the same for everyone.
+const TTL_MS = 60_000;
+let cache: { at: number; rows: Category[] } | null = null;
+
 export async function getCategories(): Promise<Category[]> {
+  if (cache && Date.now() - cache.at < TTL_MS) return cache.rows;
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("categories")
     .select("id, slug, name_en, name_ar, tagline_en, tagline_ar, icon, status, href, sort_order")
     .order("sort_order", { ascending: true });
-  return (data ?? []) as Category[];
+  const rows = (data ?? []) as Category[];
+  // A failed or empty read isn't kept: it's asked again next time.
+  if (!error && rows.length) cache = { at: Date.now(), rows };
+  return rows;
 }
 
 export function categoryName(c: Category, locale: string) {
