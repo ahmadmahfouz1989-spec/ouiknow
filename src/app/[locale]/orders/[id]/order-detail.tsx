@@ -328,8 +328,19 @@ function AskedList({ order }: { order: OrderView }) {
         <span aria-hidden className="text-muted transition-transform group-open:rotate-180">⌄</span>
       </summary>
       <ul className="mt-3 flex flex-col divide-y divide-border">
-        {order.asked.map((p) => (
-          <li key={p.profileId}>
+        {order.asked.map((p) => {
+          // What they offered, right there -- not just "Sent an offer".
+          const o = order.offers.find((x) => x.profileId === p.profileId && x.priceUsd !== null);
+          const offer = o
+            ? [
+                o.priceMaxUsd ? t("priceRange", { min: o.priceUsd ?? 0, max: o.priceMaxUsd }) : t("price", { price: o.priceUsd ?? 0 }),
+                o.etaMinutes !== null ? t("eta", { minutes: o.etaMinutes }) : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : null;
+          return (
+            <li key={p.profileId}>
             <Link href={`/u/${p.profileId}`} className="flex items-center gap-3 py-2.5">
               <Avatar photoUrl={p.photoUrl} name={p.name} size={40} />
               <span className="min-w-0 flex-1">
@@ -338,11 +349,17 @@ function AskedList({ order }: { order: OrderView }) {
                   {t(`asked_${p.status}`)}
                   {p.distanceKm !== null ? ` · ${t("askedKm", { km: p.distanceKm })}` : ""}
                 </span>
+                {offer && (
+                  <span dir="auto" className="block text-sm font-semibold text-ink">
+                    {offer}
+                  </span>
+                )}
               </span>
               <span aria-hidden className="text-muted rtl:rotate-180">›</span>
             </Link>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </details>
   );
