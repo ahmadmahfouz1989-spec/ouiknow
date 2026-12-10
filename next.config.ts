@@ -12,6 +12,19 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : null;
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Remember a visited page for 30 seconds, so going back and forth
+    // between tabs (Home, Messages, Home) shows it at once instead of
+    // waiting on the server again. Anything that changes data calls
+    // router.refresh(), which clears this memory.
+    staleTimes: { dynamic: 30 },
+  },
+  compiler: {
+    // Sentry only reports errors here (tracesSampleRate is 0 everywhere),
+    // so leave its performance-tracing and debug-logging code out of the
+    // download. Sentry's own option for this works only with webpack.
+    define: { __SENTRY_TRACING__: false, __SENTRY_DEBUG__: false },
+  },
   images: {
     // Photo addresses are unique per upload (a new photo is a new file), so
     // a resized copy never goes stale: keep it a month in browsers and in
