@@ -21,6 +21,8 @@ type CategoryStats = {
 
 type Analytics = {
   categories: CategoryStats[];
+  totalUsers?: number;
+  newUsers?: number;
   totalProfiles: number;
   pendingProfiles: number;
   conversations: number;
@@ -43,6 +45,8 @@ export default function AdminOverviewPage() {
   }, []);
 
   const tiles: { label: string; value: number | undefined; href?: string }[] = [
+    { label: t("statTotalUsers"), value: data?.totalUsers, href: "/admin/users" },
+    { label: t("statNewUsers"), value: data?.newUsers, href: "/admin/users" },
     { label: t("statTotalProfiles"), value: data?.totalProfiles },
     { label: t("statPending"), value: data?.pendingProfiles },
     { label: t("statConversations"), value: data?.conversations, href: "/admin/activity" },
@@ -54,7 +58,7 @@ export default function AdminOverviewPage() {
     <>
       <AdminPageHeader title={t("overviewTitle")} description={t("overviewDescription")} />
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
         {tiles.map((tile) => {
           const body = (
             <>

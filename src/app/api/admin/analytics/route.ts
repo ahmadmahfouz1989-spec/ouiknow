@@ -32,6 +32,8 @@ export async function GET() {
     { data: recentCalls },
     { count: pendingSpecializations },
     { count: newStoreOrders },
+    { count: totalUsers },
+    { count: newUsers },
   ] = await Promise.all([
     db.from("categories").select("id, slug, name_en, name_ar, status").order("sort_order", { ascending: true }),
     // A draft row is just a claimed role with nothing filled in yet (see
@@ -47,6 +49,9 @@ export async function GET() {
       .limit(20000),
     db.from("specialization_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
     db.from("store_orders").select("id", { count: "exact", head: true }).eq("status", "placed"),
+    // Everyone with an account, whatever they've filled in.
+    db.from("users").select("id", { count: "exact", head: true }),
+    db.from("users").select("id", { count: "exact", head: true }).gte("created_at", new Date(Date.now() - 7 * 86_400_000).toISOString()),
   ]);
 
   // Whether calls actually connect: answered, never picked up, or the two
@@ -80,6 +85,8 @@ export async function GET() {
 
   return NextResponse.json({
     categories: stats,
+    totalUsers: totalUsers ?? 0,
+    newUsers: newUsers ?? 0,
     totalProfiles: stats.reduce((sum, c) => sum + c.providers + c.seekers, 0),
     pendingProfiles: stats.reduce((sum, c) => sum + c.pending, 0),
     conversations: stats.reduce((sum, c) => sum + c.conversations, 0),

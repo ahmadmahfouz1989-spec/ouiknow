@@ -1000,6 +1000,8 @@
     "navFeed": "Feed",
     "accessDenied": "Admin access required.",
     "overviewTitle": "Overview",
+    "statTotalUsers": "Total users",
+    "statNewUsers": "New users this week",
     "statTotalProfiles": "Total profiles",
     "statProviders": "Providers",
     "statSeekers": "Seekers",
