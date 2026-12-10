@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireActiveUser } from "@/lib/session";
-import { activeOrderCounts, errandSettings, freshRiderPoints, myErrandProfiles } from "@/lib/errand-orders";
+import { activeOrderCounts, errandSettings, myErrandProfiles } from "@/lib/errand-orders";
 
 /**
  * A Delivery & Errands provider's status: available (green), busy
@@ -16,16 +16,18 @@ import { activeOrderCounts, errandSettings, freshRiderPoints, myErrandProfiles }
 async function state(db: ReturnType<typeof createAdminClient>, userId: string) {
   const { provider } = await myErrandProfiles(db, userId);
   if (!provider) return null;
-  const [load, settings, { data: user }, { data: profile }] = await Promise.all([
+  const [load, settings, { data: user }, { data: profile }, { data: spot }] = await Promise.all([
     activeOrderCounts(db, [provider.id]),
     errandSettings(db),
     db.from("users").select("status").eq("id", userId).single(),
     db.from("generic_profiles").select("attributes").eq("id", provider.id).single(),
+    // Their last shared position, asked alongside (how fresh it must be is a setting).
+    db.from("rider_locations").select("located_at").eq("profile_id", provider.id).maybeSingle(),
   ]);
   const busy = (load.get(provider.id) ?? 0) >= settings.max_active_orders;
   const status = user?.status === "suspended" ? "suspended" : busy ? "busy" : provider.available_now ? "available" : "offline";
   // Their phone's position, shared a few minutes ago: orders near it reach them.
-  const located = (await freshRiderPoints(db, [provider.id], settings.location_fresh_minutes)).has(provider.id);
+  const located = !!spot && Date.parse(spot.located_at) >= Date.now() - settings.location_fresh_minutes * 60_000;
   // Without a district, only a shared position brings them requests.
   const needsArea = typeof (profile?.attributes as { districtId?: unknown } | null)?.districtId !== "string";
   return { profileId: provider.id, availableNow: provider.available_now, status, needsArea, located };

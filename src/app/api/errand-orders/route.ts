@@ -25,10 +25,9 @@ export async function GET(request: Request) {
 
   const db = createAdminClient();
   const as = new URL(request.url).searchParams.get("as") === "provider" ? "provider" : "seeker";
-  const [profiles, jobProfiles] = await Promise.all([myErrandProfiles(db, user.id), myErrandProfiles(db, user.id, "maintenance")]);
-
   if (as === "seeker") {
-    await advanceOrders(db, { seekerUserId: user.id });
+    // Orders past a deadline move on first; whether they can order is asked meanwhile.
+    const [profiles] = await Promise.all([myErrandProfiles(db, user.id), advanceOrders(db, { seekerUserId: user.id })]);
     const { data } = await db
       .from("errand_orders")
       .select("*")
@@ -38,16 +37,21 @@ export async function GET(request: Request) {
     return NextResponse.json({ canOrder: !!profiles.seeker, orders: await orderSummaries(db, data ?? []) });
   }
 
+  // Asked together: their rider and tradesperson profiles, and what was sent to them.
+  const [profiles, jobProfiles, { data: received }] = await Promise.all([
+    myErrandProfiles(db, user.id),
+    myErrandProfiles(db, user.id, "maintenance"),
+    db
+      .from("errand_order_recipients")
+      .select("order_id, status, price_usd, eta_minutes, distance_km")
+      .eq("provider_user_id", user.id)
+      .in("status", ["sent", "offered"])
+      .order("sent_at", { ascending: false })
+      .limit(50),
+  ]);
   // A rider (delivery orders) and/or an approved tradesperson (repair quotes).
   if (!profiles.provider && !jobProfiles.provider) return NextResponse.json({ provider: null, incoming: [], assigned: [] });
 
-  const { data: received } = await db
-    .from("errand_order_recipients")
-    .select("order_id, status, price_usd, eta_minutes, distance_km")
-    .eq("provider_user_id", user.id)
-    .in("status", ["sent", "offered"])
-    .order("sent_at", { ascending: false })
-    .limit(50);
   const receivedIds = (received ?? []).map((r) => r.order_id);
   // Orders past a deadline move on first (a missed reply drops out of the list).
   await advanceOrders(db, { orderIds: receivedIds });
@@ -58,7 +62,8 @@ export async function GET(request: Request) {
     db.from("errand_orders").select("*").eq("provider_user_id", user.id).order("created_at", { ascending: false }).limit(50),
   ]);
 
-  const incoming = (await orderSummaries(db, open ?? [])).map((o) => {
+  const [openSummaries, assignedSummaries] = await Promise.all([orderSummaries(db, open ?? []), orderSummaries(db, assigned ?? [])]);
+  const incoming = openSummaries.map((o) => {
     const r = (received ?? []).find((x) => x.order_id === o.id);
     const myStatus = r?.status ?? "sent";
     return {
@@ -80,7 +85,7 @@ export async function GET(request: Request) {
       availableNow: profiles.provider?.available_now ?? false,
     },
     incoming,
-    assigned: await orderSummaries(db, assigned ?? []),
+    assigned: assignedSummaries,
   });
 }
 

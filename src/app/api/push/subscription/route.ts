@@ -1,3 +1,4 @@
+import { sessionUser } from "@/lib/supabase/session-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -55,9 +56,7 @@ const deleteSchema = z.object({ endpoint: z.string().max(2000) });
 
 export async function DELETE(request: Request) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await sessionUser(supabase);
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }

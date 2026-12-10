@@ -20,14 +20,15 @@ export type PendingRating = {
  */
 export async function pendingRatings(userId: string, locale: string, limit = 3): Promise<PendingRating[]> {
   const db = createAdminClient();
-  const { data: mine } = await db.from("generic_profiles").select("id").eq("user_id", userId).eq("role", "seeker");
-  const seekerIds = new Set((mine ?? []).map((p) => p.id));
-  if (seekerIds.size === 0) return [];
-
-  const [{ data: sent }, { data: orders }] = await Promise.all([
+  // Asked together: whether they're a customer anywhere, and what they wrote or ordered.
+  const [{ data: mine }, { data: sent }, { data: orders }] = await Promise.all([
+    db.from("generic_profiles").select("id").eq("user_id", userId).eq("role", "seeker"),
     db.from("generic_messages").select("match_id, created_at").eq("sender_id", userId).order("created_at", { ascending: true }).limit(1000),
     db.from("errand_orders").select("generic_match_id").eq("seeker_user_id", userId).eq("status", "completed").not("generic_match_id", "is", null),
   ]);
+
+  const seekerIds = new Set((mine ?? []).map((p) => p.id));
+  if (seekerIds.size === 0) return [];
 
   // When this customer first wrote in each conversation.
   const firstWrote = new Map<string, number>();

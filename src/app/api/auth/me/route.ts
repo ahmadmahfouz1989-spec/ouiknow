@@ -1,3 +1,4 @@
+import { sessionUser } from "@/lib/supabase/session-user";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -10,9 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 // needs to see the suspended state to report it.
 export async function GET() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await sessionUser(supabase);
 
   if (!user) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });

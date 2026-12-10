@@ -1,3 +1,4 @@
+import { getCategories } from "@/lib/categories";
 import { NextResponse } from "next/server";
 import { withPlaceNames } from "@/lib/place-names";
 import { createClient } from "@/lib/supabase/server";
@@ -29,7 +30,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "categorySlug is required" }, { status: 400 });
   }
 
-  const { data: category } = await supabase.from("categories").select("id").eq("slug", categorySlug).maybeSingle();
+  const category = (await getCategories()).find((c) => c.slug === categorySlug);
   if (!category) {
     return NextResponse.json({ error: "Unknown category" }, { status: 404 });
   }

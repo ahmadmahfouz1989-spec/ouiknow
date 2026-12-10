@@ -1,3 +1,4 @@
+import { sessionUser } from "@/lib/supabase/session-user";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -15,9 +16,7 @@ const bodySchema = z.object({
  */
 export async function POST(request: Request) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await sessionUser(supabase);
   if (!user) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ result: "invalid" }, { status: 400 });

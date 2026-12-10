@@ -1,3 +1,4 @@
+import { getCategories } from "@/lib/categories";
 import { NextResponse } from "next/server";
 import type { TablesInsert } from "@/lib/supabase/database.types";
 import { z } from "zod";
@@ -55,7 +56,7 @@ export async function GET(request: Request) {
   if (!mine && view === "work") query = query.in("kind", ["showcase", "offering"]);
   if (!mine && view === "requests") query = query.eq("kind", "looking_for");
   if (!mine && categorySlug && /^[a-z]{2,30}$/.test(categorySlug)) {
-    const { data: category } = await supabase.from("categories").select("id").eq("slug", categorySlug).maybeSingle();
+    const category = (await getCategories()).find((c) => c.slug === categorySlug);
     if (!category) return NextResponse.json({ posts: [], nextCursor: null });
     query = query.eq("category_id", category.id);
   }
