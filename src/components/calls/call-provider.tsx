@@ -248,7 +248,8 @@ export function CallProvider({ children }: { children: React.ReactNode }) {
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
+    // From the stored session, at once (the server checks each call request).
+    supabase.auth.getSession().then(({ data }) => setUserId(data.session?.user.id ?? null));
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setUserId(session?.user.id ?? null));
     return () => data.subscription.unsubscribe();
   }, [supabase]);

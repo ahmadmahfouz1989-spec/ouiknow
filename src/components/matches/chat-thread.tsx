@@ -264,8 +264,11 @@ export default function ChatThread({
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data }) => {
-      userIdRef.current = data.user?.id ?? null;
+    // Who's me, for which side each message sits on: from the session stored
+    // on the phone, at once -- not a trip to the auth server (the server and
+    // the database still check every read and send).
+    supabase.auth.getSession().then(({ data }) => {
+      userIdRef.current = data.session?.user.id ?? null;
       setUserId(userIdRef.current);
     });
 

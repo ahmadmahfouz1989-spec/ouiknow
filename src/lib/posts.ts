@@ -198,14 +198,15 @@ async function sharedWork(supabase: SessionClient, posts: PostWithIdentity[]): P
 }
 
 export async function decoratePosts<T extends PostWithIdentity>(posts: T[], userId: string, supabase: SessionClient) {
-  const [authors, engagement, featured, work, context] = await Promise.all([
-    resolvePostAuthors(posts),
+  // Which author profiles the viewer can open is asked as soon as the
+  // authors are known, while the rest is still loading.
+  const [{ authors, viewable }, engagement, featured, work, context] = await Promise.all([
+    resolvePostAuthors(posts).then(async (authors) => ({ authors, viewable: await viewableAuthorProfiles(supabase, [...authors.values()]) })),
     postEngagement(posts.map((p) => p.id), userId),
     featuredUserIds(posts.map((p) => p.user_id)),
     sharedWork(supabase, posts),
     postContext(posts),
   ]);
-  const viewable = await viewableAuthorProfiles(supabase, [...authors.values()]);
 
   return posts.map((p) => {
     const author = authors.get(p.id) ?? null;
