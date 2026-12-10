@@ -7,7 +7,7 @@ import { allSubcategories } from "@/lib/subcategories";
 import { storeIsOpen } from "@/lib/store";
 import { BagIcon } from "@/components/home-icons";
 import { normalizeServiceText } from "@/lib/service-text";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { nearbyProviders, visitorNearby } from "@/lib/search";
 import { canSeePoints } from "@/lib/points";
 import { REGION_COOKIE } from "@/lib/region";
@@ -74,42 +74,47 @@ const HOME_TILES = 11;
 
 
 export default async function Discover() {
-  const t = await getTranslations("Discover");
-  // ouiKnow Store: shown once it's open and has something to sell.
-  const store = await storeIsOpen();
-  const tProfile = await getTranslations("ProfilePage");
-  const tPoints = await getTranslations("Points");
-  const locale = await getLocale();
-  const live = (await getCategories()).filter((c) => c.status === "live" && c.href);
-  // Someone already offering a service is past "create your profile":
-  // that card leads to their matches instead.
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: mine } = user
-    ? await supabase
-        .from("generic_profiles")
-        .select("id, profile_photo_url, headline, attributes, moderation_status, category_id")
-        .eq("user_id", user.id)
-        .eq("role", "provider")
-        .neq("status", "draft")
-    : { data: null };
-  const offering = mine?.length ?? 0;
-  const [strength, showPoints] = await Promise.all([weakestProfile(supabase, mine ?? []), canSeePoints(user?.id ?? null)]);
-  // Their own ledger rows (RLS): the balance for the invite card.
-  const { data: ledger } = showPoints && user ? await supabase.from("points_ledger").select("points").eq("user_id", user.id) : { data: null };
-  const balance = (ledger ?? []).reduce((sum, r) => sum + r.points, 0);
+  // Everything Home needs, asked together rather than one after another:
+  // each is a trip to the database, and in a row they added up to seconds.
+  const [t, tProfile, tPoints, locale, store, categories, supabase, user, cookieStore, subs] = await Promise.all([
+    getTranslations("Discover"),
+    getTranslations("ProfilePage"),
+    getTranslations("Points"),
+    getLocale(),
+    // ouiKnow Store: shown once it's open and has something to sell.
+    storeIsOpen(),
+    getCategories(),
+    createClient(),
+    currentUser(),
+    cookies(),
+    // Subcategories (from the database) are words too: "solar" finds Home maintenance.
+    allSubcategories(),
+  ]);
+  const live = categories.filter((c) => c.status === "live" && c.href);
+  const region = cookieStore.get(REGION_COOKIE)?.value || null;
 
-  const region = (await cookies()).get(REGION_COOKIE)?.value || null;
-  const [nearby, { data: place }] = await Promise.all([
+  const [{ data: mine }, showPoints, { data: ledger }, nearby, { data: place }] = await Promise.all([
+    // Someone already offering a service is past "create your profile":
+    // that card leads to their matches instead.
+    user
+      ? supabase
+          .from("generic_profiles")
+          .select("id, profile_photo_url, headline, attributes, moderation_status, category_id")
+          .eq("user_id", user.id)
+          .eq("role", "provider")
+          .neq("status", "draft")
+      : Promise.resolve({ data: null }),
+    canSeePoints(user?.id ?? null),
+    // Their own ledger rows (RLS): the balance for the invite card, shown only with Points.
+    user ? supabase.from("points_ledger").select("points").eq("user_id", user.id) : Promise.resolve({ data: null }),
     user ? nearbyProviders(region, user.id, locale) : visitorNearby(region, locale),
     region ? supabase.from("locations").select("name_en, name_ar").eq("id", region).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const offering = mine?.length ?? 0;
+  const strength = await weakestProfile(supabase, mine ?? []);
+  const balance = showPoints ? (ledger ?? []).reduce((sum, r) => sum + r.points, 0) : 0;
   const regionName = place ? (locale === "ar" ? place.name_ar : place.name_en) : null;
 
-  // Subcategories (from the database) are words too: "solar" finds Home maintenance.
-  const subs = await allSubcategories();
   const subWords = (slug: string) => subs.filter((s) => s.categorySlug === slug && s.status === "live").flatMap((s) => [s.nameEn, s.nameAr]).join(" ");
   const searchable: SearchableService[] = live.map((c) => ({
     slug: c.slug,

@@ -134,10 +134,13 @@ export async function nearbyProviders(
   locale: string,
   limit = 12,
 ): Promise<{ people: NearbyPerson[]; wide: boolean }> {
-  const { visitor, supabase, categories, visibleProfiles } = await profileReader(userId);
-  const { data: regionRow } = region
-    ? await supabase.from("locations").select("level, parent_location_id").eq("id", region).maybeSingle()
-    : { data: null };
+  // Asked together, not one after another (areas are public, so any client reads them).
+  const [{ visitor, supabase, categories, visibleProfiles }, { data: regionRow }] = await Promise.all([
+    profileReader(userId),
+    region
+      ? createAdminClient().from("locations").select("level, parent_location_id").eq("id", region).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
   const load = async (area: string | null) => {
     let q = visibleProfiles("provider").not("profile_photo_url", "is", null);
@@ -149,12 +152,14 @@ export async function nearbyProviders(
     return rows;
   };
   const area = region && regionRow ? inArea(region, regionRow.level, regionRow.parent_location_id) : null;
-  let rows = area ? await load(area) : [];
-  const wide = rows.length < 4;
-  if (wide) rows = await load(null);
+  // Your area and everywhere at once: "everywhere" is what shows when the
+  // area has fewer than 4, and waiting to find that out cost a second trip.
+  const [inArea_, everywhere] = await Promise.all([area ? load(area) : Promise.resolve([]), load(null)]);
+  const wide = inArea_.length < 4;
+  const rows = wide ? everywhere : inArea_;
 
-  const verified = await featuredUserIds(rows.map((p) => p.user_id));
-  const placed = await withPlaceNames(rows.sort((a, b) => Number(verified.has(b.user_id)) - Number(verified.has(a.user_id))).slice(0, limit));
+  const [verified, named] = await Promise.all([featuredUserIds(rows.map((p) => p.user_id)), withPlaceNames(rows)]);
+  const placed = named.sort((a, b) => Number(verified.has(b.user_id)) - Number(verified.has(a.user_id))).slice(0, limit);
   const byId = new Map(categories.map((c) => [c.id, c]));
   return {
     wide,

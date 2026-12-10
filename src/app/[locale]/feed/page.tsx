@@ -1,5 +1,8 @@
+import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { HomeSkeleton } from "@/components/skeletons";
+import { currentUser } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import Discover from "@/components/discover/discover";
 import FeedClient from "./feed-client";
@@ -16,10 +19,7 @@ export default async function FeedPage({
 }) {
   const { locale } = await params;
   const { post, reply, compose } = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const [user, categories] = await Promise.all([currentUser(), getCategories()]);
 
   if (!user) {
     redirect({ href: "/login", locale });
@@ -31,8 +31,13 @@ export default async function FeedPage({
         targetPostId={post ?? null}
         targetReplyId={reply ?? null}
         compose={!!compose}
-        intro={<Discover />}
-        categories={(await getCategories()).filter((c) => c.status === "live").map((c) => ({ slug: c.slug, name: categoryName(c, locale) }))}
+        intro={
+          // The frame and the posts don't wait for Home's top: it streams in.
+          <Suspense fallback={<HomeSkeleton label={(await getTranslations("Feed"))("loading")} />}>
+            <Discover />
+          </Suspense>
+        }
+        categories={categories.filter((c) => c.status === "live").map((c) => ({ slug: c.slug, name: categoryName(c, locale) }))}
       />
     </AppShell>
   );

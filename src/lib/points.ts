@@ -154,9 +154,15 @@ export async function pointsRules(db: Admin = createAdminClient()): Promise<Poin
 }
 
 /** Released from the admin panel; until then nothing is earned or shown. */
+// Asked on every page; it changes once, when an admin releases Points.
+let releasedCache: { at: number; on: boolean } | null = null;
+
 export async function pointsReleased(db: Admin = createAdminClient()): Promise<boolean> {
-  const { data } = await db.from("points_settings").select("enabled").maybeSingle();
-  return !!data?.enabled;
+  if (releasedCache && Date.now() - releasedCache.at < 60_000) return releasedCache.on;
+  const { data, error } = await db.from("points_settings").select("enabled").maybeSingle();
+  const on = !!data?.enabled;
+  if (!error) releasedCache = { at: Date.now(), on };
+  return on;
 }
 
 /** Whether this person sees Points & invites: everyone once released; admins before, to set it up. */

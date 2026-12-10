@@ -261,12 +261,18 @@ export async function loadCatalog(db: Db): Promise<Catalog> {
 }
 
 /** Whether Home shows the Store: open, with at least one live product. */
+// Asked on every Home load; it changes only when an admin opens or stocks the store.
+let storeOpenCache: { at: number; open: boolean } | null = null;
+
 export async function storeIsOpen(): Promise<boolean> {
+  if (storeOpenCache && Date.now() - storeOpenCache.at < 60_000) return storeOpenCache.open;
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const db = createAdminClient();
   const [{ data: settings }, { count }] = await Promise.all([
     db.from("store_settings").select("open").eq("id", true).maybeSingle(),
     db.from("store_products").select("id", { count: "exact", head: true }).eq("status", "live"),
   ]);
-  return !!settings?.open && (count ?? 0) > 0;
+  const open = !!settings?.open && (count ?? 0) > 0;
+  storeOpenCache = { at: Date.now(), open };
+  return open;
 }

@@ -60,3 +60,18 @@ export function TextSkeleton({ lines = 3, label }: { lines?: number; label: stri
     </div>
   );
 }
+
+/** Stand-in for the top of Home: the cards, the search, the services. */
+export function HomeSkeleton({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col gap-4" role="status" aria-label={label}>
+      <div className={`${block} h-40 rounded-2xl`} />
+      <div className={`${block} h-11 rounded-xl`} />
+      <div className="grid grid-cols-4 gap-3">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className={`${block} h-20 rounded-xl`} />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@ import FlashNewsBar from "@/components/shell/flash-news-bar";
 import { cookies } from "next/headers";
 import PageTransition from "@/components/motion/page-transition";
 import { getLocale, getTranslations } from "next-intl/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { Link } from "@/i18n/navigation";
 import BrandMark from "@/components/brand-mark";
 import { ui } from "@/lib/ui";
@@ -72,18 +72,17 @@ export default async function AppShell({
   active: ActiveKey;
   children: React.ReactNode;
 }) {
-  const t = await getTranslations("Nav");
-  const tm = await getTranslations("Menu");
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const { data: profiles } = user
-    ? await supabase.from("generic_profiles").select("id, role, status, moderation_status, available_now, full_name, profile_photo_url, categories(slug), locations(name_en, name_ar)").eq("user_id", user.id).neq("status", "draft")
-    : { data: null };
+  const [t, tm, supabase, user] = await Promise.all([getTranslations("Nav"), getTranslations("Menu"), createClient(), currentUser()]);
+  // Asked together, not one after another: each is a trip to the database.
+  const [{ data: profiles }, released, { data: account }] = await Promise.all([
+    user
+      ? supabase.from("generic_profiles").select("id, role, status, moderation_status, available_now, full_name, profile_photo_url, categories(slug), locations(name_en, name_ar)").eq("user_id", user.id).neq("status", "draft")
+      : Promise.resolve({ data: null }),
+    // Points & invites (on the profile page): once released, invites are claimed here.
+    pointsReleased(),
+    user ? supabase.from("users").select("email_verified_at, phone_verified_at").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
   const mySlugs = new Set((profiles ?? []).map((p) => p.categories?.slug));
-  // Points & invites (on the profile page): once released, invites are claimed here.
-  const released = await pointsReleased();
   const sidebarCategories = CATEGORY_NAV.filter((c) => c.slug === active || mySlugs.has(c.slug));
   // The phone has one tab for your services: the one you're in, else the
   // one you were last in, else your first.
@@ -110,9 +109,6 @@ export default async function AppShell({
   // An approved rider: their phone's position (if they agreed) helps send them nearby orders.
   const rider = (profiles ?? []).find((p) => p.categories?.slug === "errands" && p.role === "provider" && p.moderation_status === "approved");
   const photoProfile = (profiles ?? []).find((p) => p.profile_photo_url) ?? profiles?.[0];
-  const { data: account } = user
-    ? await supabase.from("users").select("email_verified_at, phone_verified_at").eq("id", user.id).maybeSingle()
-    : { data: null };
   // An ID an admin approved, on any of your profiles (RLS: only your own rows).
   const { count: idCount } = user && profiles?.length
     ? await supabase.from("id_documents").select("profile_id", { count: "exact", head: true }).eq("status", "approved").in("profile_id", profiles.map((p) => p.id))
