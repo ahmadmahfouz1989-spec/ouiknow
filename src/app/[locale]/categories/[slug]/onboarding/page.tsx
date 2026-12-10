@@ -3,7 +3,7 @@ import { subcategoriesOf } from "@/lib/subcategories";
 import { presetProviderType } from "@/lib/business-profile";
 import { accountBasics, aboutYouHref } from "@/lib/account-basics";
 import { isBusinessType } from "@/lib/business-profile";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mustVerifyPhone } from "@/lib/phone-gate";
 import { asAttributes } from "@/lib/attributes";
@@ -21,9 +21,7 @@ export default async function CategoryOnboardingPage({
   const { locale, slug } = await params;
   const { role, as } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   if (!user) {
     redirect({ href: "/login", locale });

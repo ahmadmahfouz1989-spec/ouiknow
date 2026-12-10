@@ -1,6 +1,6 @@
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
-import type { User } from "@supabase/supabase-js";
+import type { SessionUser } from "@/lib/supabase/session-user";
 import { createClient } from "@/lib/supabase/server";
 import { requireActiveUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -38,7 +38,7 @@ import { parseLocation } from "@/lib/chat-special";
 
 type Ctx = { params: Promise<{ id: string }> };
 type Handler = (request: Request, ctx: Ctx) => Promise<NextResponse>;
-type Authed = { request: Request; supabase: Awaited<ReturnType<typeof createClient>>; userId: string; user: User; access: MatchAccess };
+type Authed = { request: Request; supabase: Awaited<ReturnType<typeof createClient>>; userId: string; user: SessionUser; access: MatchAccess };
 
 const MESSAGE_PAGE_SIZE = 200;
 const MESSAGE_COLUMNS = "id, sender_id, body, audio_path, audio_duration_seconds, image_path, created_at, read_at, delivered_at";
@@ -88,7 +88,7 @@ function withAccess(fn: (ctx: Authed) => Promise<NextResponse>): Handler {
 // ---------------------------------------------------------------- messages
 
 /** Someone's first message to a person is them getting in touch -- "Contact" for Meta. */
-async function reportFirstMessage(supabase: Authed["supabase"], user: User, access: MatchAccess) {
+async function reportFirstMessage(supabase: Authed["supabase"], user: SessionUser, access: MatchAccess) {
   const { count } = await supabase
     .from("generic_messages")
     .select("id", { count: "exact", head: true })

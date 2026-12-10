@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { accountBasics, aboutYouHref } from "@/lib/account-basics";
 import { redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { getCategories } from "@/lib/categories";
 import AppShell from "@/components/app-shell";
 import WelcomeClient from "./welcome-client";
@@ -19,9 +19,7 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
   // ?add=1: Profile → "Add a role", for someone who already has one.
   const adding = (await searchParams).add === "1";
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) {
     redirect({ href: "/login", locale });
     return;

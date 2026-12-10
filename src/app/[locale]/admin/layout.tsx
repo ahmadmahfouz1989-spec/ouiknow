@@ -1,5 +1,5 @@
 import { redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import AdminShell from "@/components/admin/admin-shell";
 
 export default async function AdminLayout({
@@ -11,9 +11,7 @@ export default async function AdminLayout({
 }) {
   const { locale } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   if (!user) {
     redirect({ href: "/login", locale });

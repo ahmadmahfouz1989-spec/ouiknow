@@ -1,5 +1,5 @@
 import { redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
 import { isNativeAppRequest } from "@/lib/native-app-server";
 import AppShell from "@/components/app-shell";
 import FeaturedClient from "@/components/featured-client";
@@ -10,10 +10,7 @@ export default async function FeaturedPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   if (!user) {
     redirect({ href: "/login", locale });

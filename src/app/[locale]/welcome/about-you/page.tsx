@@ -1,5 +1,5 @@
 import { redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { accountBasics } from "@/lib/account-basics";
 import { safeReturnPath } from "@/lib/return-path";
@@ -22,10 +22,7 @@ export default async function AboutYouPage({
 }) {
   const { locale } = await params;
   const { next } = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) {
     redirect({ href: "/login", locale });
     return;

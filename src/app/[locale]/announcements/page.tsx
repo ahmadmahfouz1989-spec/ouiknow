@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { ui } from "@/lib/ui";
 import AppShell from "@/components/app-shell";
 import { ChevronIcon } from "@/components/home-icons";
@@ -15,9 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function AnnouncementsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect({ href: "/login", locale });
 
   const t = await getTranslations("Announcements");

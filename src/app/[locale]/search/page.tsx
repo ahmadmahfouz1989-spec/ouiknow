@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import { Avatar } from "../feed/feed-shared";
 import { ChevronIcon, PinIcon, SearchIcon } from "@/components/home-icons";
@@ -28,9 +28,7 @@ export default async function SearchPage({
   const { locale } = await params;
   const { q = "", all } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   // Visitors search too: providers only (lib/search.ts).
 
   const t = await getTranslations("Search");

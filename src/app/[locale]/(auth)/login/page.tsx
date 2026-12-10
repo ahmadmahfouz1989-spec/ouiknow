@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
 import LoginForm from "./login-form";
@@ -17,10 +17,7 @@ export default async function LoginPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   if (user) {
     redirect({ href: "/feed", locale });

@@ -4,7 +4,7 @@ import { redirect } from "@/i18n/navigation";
 import { LAST_CATEGORY_COOKIE } from "@/lib/last-category";
 import { profileStrength, profileViewCounts } from "@/lib/profile-growth";
 import { Link } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { businessHref } from "@/lib/businesses";
 import { BuildingIcon } from "@/components/home-icons";
@@ -25,9 +25,7 @@ export default async function ProfilePage({
   const { locale } = await params;
   const t = await getTranslations("Dashboard");
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   if (!user) {
     redirect({ href: "/login", locale });

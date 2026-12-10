@@ -1,6 +1,6 @@
 import { redirect } from "@/i18n/navigation";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { LAST_CATEGORY_COOKIE } from "@/lib/last-category";
 
 /**
@@ -20,9 +20,7 @@ export default async function DashboardPage({
   const { locale } = await params;
   const { match } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   if (!user) {
     redirect({ href: "/login", locale });

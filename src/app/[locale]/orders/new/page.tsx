@@ -1,7 +1,7 @@
 import { redirect } from "@/i18n/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mustVerifyPhone } from "@/lib/phone-gate";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import { ERRAND_SERVICES, type ErrandService } from "@/lib/validation/errands";
 import NewOrderForm, { type OrderPrefill } from "./new-order-form";
@@ -93,9 +93,7 @@ export default async function NewOrderPage({
   const { locale } = await params;
   const { from, again } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect({ href: "/login", locale });
   if (await mustVerifyPhone(createAdminClient(), user!)) redirect({ href: `/verify-phone?next=/orders/new`, locale });
   // No "About you" first: the form asks for a name when it has none, and

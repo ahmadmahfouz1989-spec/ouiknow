@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { sessionUser } from "@/lib/supabase/session-user";
 
 export interface AdminSession {
   userId: string;
@@ -19,9 +20,7 @@ export interface AdminSession {
 export async function requireAdmin(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<AdminSession | null> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await sessionUser(supabase);
 
   if (!user) return null;
 

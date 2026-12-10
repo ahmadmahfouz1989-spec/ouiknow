@@ -4,7 +4,7 @@ import { canOptimize } from "@/lib/image-src";
 import type { Metadata } from "next";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import AppShell from "@/components/app-shell";
 import ServiceSwitcher from "@/components/service-switcher";
@@ -59,9 +59,7 @@ export default async function BrowsePage({ params, searchParams }: Props) {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   const t = await getTranslations("Browse");
   const tTrades = await getTranslations("Trades");
   const tErrands = await getTranslations("ErrandServices");

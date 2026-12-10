@@ -1,17 +1,14 @@
 import { notFound } from "next/navigation";
 import { redirect } from "@/i18n/navigation";
 import AppShell from "@/components/app-shell";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import BusinessEditForm from "./business-edit-form";
 
 /** The owner edits their business or organization page. */
 export default async function EditBusinessPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect({ href: `/login?next=/b/${id}/edit`, locale });
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const db = createAdminClient();

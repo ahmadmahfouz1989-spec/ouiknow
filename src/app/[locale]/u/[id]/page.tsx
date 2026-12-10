@@ -2,7 +2,7 @@ import { cache } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { businessHref } from "@/lib/businesses";
 import { BuildingIcon } from "@/components/home-icons";
@@ -32,9 +32,7 @@ import ProfileSectionNav from "@/components/profile-section-nav";
 // generateMetadata and the page both need it; cache() makes it one load.
 const getPage = cache(async (id: string) => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return { user: null, data: null };
   return { user, data: await loadProfilePage(supabase, user.id, id) };
 });

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { redirect, Link } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import GenericResults from "@/components/matches/generic-results";
 import CategoryDashboardTabs from "@/components/category-dashboard-tabs";
@@ -33,9 +33,7 @@ export default async function CategoryDashboardPage({
   const { match: targetMatchId = null } = await searchParams;
   const t = await getTranslations("Dashboard");
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   if (!user) {
     redirect({ href: "/login", locale });

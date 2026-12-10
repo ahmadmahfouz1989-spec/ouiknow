@@ -2,6 +2,7 @@ import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./database.types";
+import { sessionUser } from "./session-user";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -35,8 +36,5 @@ export async function createClient() {
  */
 export const currentUser = cache(async () => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  return sessionUser(supabase);
 });

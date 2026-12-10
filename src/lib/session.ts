@@ -1,6 +1,6 @@
-import type { User } from "@supabase/supabase-js";
 import * as Sentry from "@sentry/nextjs";
 import { createClient } from "@/lib/supabase/server";
+import { sessionUser, type SessionUser } from "@/lib/supabase/session-user";
 
 /**
  * Confirms the current session belongs to a real, non-suspended user.
@@ -16,10 +16,8 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function requireActiveUser(
   supabase: Awaited<ReturnType<typeof createClient>>,
-): Promise<User | null> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+): Promise<SessionUser | null> {
+  const user = await sessionUser(supabase);
 
   if (!user) return null;
 

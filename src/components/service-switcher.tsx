@@ -1,5 +1,5 @@
 import { getLocale, getTranslations } from "next-intl/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import ServiceChips from "@/components/service-chips";
 
 /**
@@ -12,9 +12,7 @@ import ServiceChips from "@/components/service-chips";
  */
 export default async function ServiceSwitcher({ current }: { current: string }) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) return null;
   const t = await getTranslations("Dashboard");
   const locale = await getLocale();

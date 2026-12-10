@@ -3,7 +3,7 @@ import { Link, redirect } from "@/i18n/navigation";
 import { ui } from "@/lib/ui";
 import CategoryIcon from "@/components/category-icon";
 import { ChevronIcon } from "@/components/home-icons";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import OrdersClient from "./orders-client";
 
@@ -22,9 +22,7 @@ export default async function OrdersPage({
   const { locale } = await params;
   const { tab } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect({ href: "/login", locale });
 
   const t = await getTranslations("Orders");

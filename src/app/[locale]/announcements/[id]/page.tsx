@@ -1,6 +1,6 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import { ui } from "@/lib/ui";
 import AppShell from "@/components/app-shell";
 import MarkAnnouncementRead from "./mark-read";
@@ -9,9 +9,7 @@ import MarkAnnouncementRead from "./mark-read";
 export default async function AnnouncementPage({ params }: { params: Promise<{ locale: string; id: string }> }) {
   const { locale, id } = await params;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect({ href: `/login?next=/${locale}/announcements/${id}`, locale });
 
   // Row-level security: only someone it was sent to gets a row back.

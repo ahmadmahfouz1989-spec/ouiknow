@@ -1,7 +1,7 @@
 import { redirect } from "@/i18n/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { mustVerifyPhone } from "@/lib/phone-gate";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import { subcategoriesOf } from "@/lib/subcategories";
 import QuoteForm from "./quote-form";
@@ -22,9 +22,7 @@ export default async function NewQuotePage({
   const { locale } = await params;
   const { trade } = await searchParams;
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) redirect({ href: `/login?next=/${locale}/quotes/new`, locale });
   if (await mustVerifyPhone(createAdminClient(), user!)) redirect({ href: `/verify-phone?next=/quotes/new`, locale });
   // No "About you" first: the form asks for a name when it has none, and

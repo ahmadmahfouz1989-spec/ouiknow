@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 import type { Database } from "./database.types";
+import { sessionUser } from "./session-user";
 import { APP_USER_AGENT_MARKER } from "@/lib/app-user-agent";
 
 // /search, /browse/<service> and the /categories hub are open to visitors
@@ -48,9 +49,8 @@ export async function updateSession(request: NextRequest, response: NextResponse
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Checked against the signing key here, not by a trip to the auth server.
+  const user = await sessionUser(supabase);
 
   const { locale, rest } = splitLocale(request.nextUrl.pathname);
   const isProtected = PROTECTED_PREFIXES.some((p) => rest.startsWith(p));

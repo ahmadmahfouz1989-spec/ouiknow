@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, currentUser } from "@/lib/supabase/server";
 import AppShell from "@/components/app-shell";
 import CategoryTiles from "@/components/category-tiles";
 import { getCategories } from "@/lib/categories";
@@ -13,9 +13,7 @@ export default async function CategoriesPage({
   const t = await getTranslations("Categories");
   const tDash = await getTranslations("Dashboard");
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
 
   // Open to visitors too: a service tile takes them to its providers.
   const categories = (await getCategories()).map((c) => (user ? c : { ...c, href: c.href ? `/browse/${c.slug}` : null }));

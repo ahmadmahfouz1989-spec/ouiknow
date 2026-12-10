@@ -3,7 +3,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import AppShell from "@/components/app-shell";
 import BackButton from "@/components/back-button";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { storeOrderStatus, type StoreOrderStatus } from "@/lib/store";
 import { usd } from "@/components/store/money";
@@ -16,10 +16,7 @@ const STEPS: StoreOrderStatus[] = ["placed", "confirmed", "dispatched", "deliver
 export default async function StoreOrderPage({ params, searchParams }: { params: Promise<{ locale: string; id: string }>; searchParams: Promise<{ placed?: string }> }) {
   const { locale, id } = await params;
   const { placed } = await searchParams;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) {
     redirect({ href: `/login?next=/store/orders/${id}`, locale });
     return;

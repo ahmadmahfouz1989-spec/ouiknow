@@ -1,7 +1,7 @@
 import { getFormatter, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import AppShell from "@/components/app-shell";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { storeOrderStatus } from "@/lib/store";
 import { usd } from "@/components/store/money";
@@ -10,10 +10,7 @@ import { ui } from "@/lib/ui";
 /** The customer's Store orders, newest first. */
 export default async function StoreOrdersPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   if (!user) {
     redirect({ href: "/login?next=/store/orders", locale });
     return;

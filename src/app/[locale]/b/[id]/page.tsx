@@ -6,7 +6,7 @@ import { getMessages, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import AppShell from "@/components/app-shell";
 import BackButton from "@/components/back-button";
-import { createClient } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { loadBusinessPage, socialUrl } from "@/lib/businesses";
 import { subcategoryLabel } from "@/lib/subcategory-label";
@@ -41,10 +41,7 @@ export default async function BusinessPage({ params }: { params: Promise<{ local
   const t = await getTranslations("Business");
   const tTrades = await getTranslations("Trades");
   const messages = await getMessages();
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await currentUser();
   const own = user?.id === b.ownerUserId;
   const ar = locale === "ar";
   const place = b.place ? (ar ? b.place.name_ar : b.place.name_en) : null;
