@@ -56,32 +56,23 @@ export type ProfileReview = { score: number; comment: string | null; createdAt: 
 export async function reviewsReceivedByUser(
   userId: string,
 ): Promise<RatingAggregate & { reviews: ProfileReview[] }> {
-  const admin = createAdminClient();
-  const { data: ratings } = await admin
+  // One question: each rating with its match's category and who the
+  // customer was (three in a row before).
+  const { data: ratings } = await createAdminClient()
     .from("generic_ratings")
-    .select("score, comment, created_at, rater_user_id, match_id")
+    .select(
+      "score, comment, created_at, rater_user_id, generic_matches!generic_ratings_match_id_fkey(categories(name_en, name_ar), seeker:generic_profiles!generic_matches_seeker_profile_id_fkey(user_id))",
+    )
     .eq("ratee_user_id", userId);
-
-  const matchIds = [...new Set((ratings ?? []).map((r) => r.match_id as string))];
-  const { data: matches } = matchIds.length
-    ? await admin.from("generic_matches").select("id, seeker_profile_id, categories(name_en, name_ar)").in("id", matchIds)
-    : { data: [] as { id: string; seeker_profile_id: string; categories: unknown }[] };
-  const seekerProfileIds = [...new Set((matches ?? []).map((m) => m.seeker_profile_id as string))];
-  const { data: seekerProfiles } = seekerProfileIds.length
-    ? await admin.from("generic_profiles").select("id, user_id").in("id", seekerProfileIds)
-    : { data: [] as { id: string; user_id: string }[] };
-
-  const matchById = new Map((matches ?? []).map((m) => [m.id as string, m]));
-  const seekerUserByProfile = new Map((seekerProfiles ?? []).map((p) => [p.id as string, p.user_id as string]));
 
   const reviews: ProfileReview[] = (ratings ?? [])
     .map((r) => {
-      const match = matchById.get(r.match_id as string);
-      const category = match?.categories as { name_en: string; name_ar: string } | null | undefined;
+      const match = r.generic_matches;
+      const category = match?.categories;
       const rater: ReviewRater =
         match && category
           ? {
-              role: seekerUserByProfile.get(match.seeker_profile_id as string) === r.rater_user_id ? "seeker" : "provider",
+              role: match.seeker?.user_id === r.rater_user_id ? "seeker" : "provider",
               categoryEn: category.name_en,
               categoryAr: category.name_ar,
             }

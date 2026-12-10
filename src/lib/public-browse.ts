@@ -1,5 +1,6 @@
+import { getCategories } from "@/lib/categories";
 import { isStandardCategory } from "@/lib/category-slugs";
-import { hiddenUserIds } from "@/lib/hidden-accounts";
+import { hiddenUserIds, suspendedUserIds } from "@/lib/hidden-accounts";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { withPlaceNames } from "@/lib/place-names";
 import { ratingAggregatesByUser, type RatingAggregate } from "@/lib/ratings";
@@ -53,7 +54,16 @@ export async function browseProviders(options: {
   page: number;
 } & BrowseFilters): Promise<{ cards: BrowseCard[]; more: boolean; total: number } | null> {
   const db = createAdminClient();
-  const { data: category } = await db.from("categories").select("id, status").eq("slug", options.slug).maybeSingle();
+  const region = options.region && /^[0-9a-f-]{36}$/i.test(options.region) ? options.region : null;
+  // Asked together: the services (kept a minute), the area picked, and who
+  // to leave out (suspended or hidden accounts).
+  const [categories, { data: place }, suspended, hidden] = await Promise.all([
+    getCategories(),
+    region ? db.from("locations").select("level, parent_location_id").eq("id", region).maybeSingle() : Promise.resolve({ data: null }),
+    suspendedUserIds(),
+    hiddenUserIds(),
+  ]);
+  const category = categories.find((c) => c.slug === options.slug);
   if (!category || category.status !== "live") return null;
 
   let q = db
@@ -65,8 +75,7 @@ export async function browseProviders(options: {
     .eq("moderation_status", "approved")
     .eq("public_page", true);
 
-  if (options.region && /^[0-9a-f-]{36}$/i.test(options.region)) {
-    const { data: place } = await db.from("locations").select("level, parent_location_id").eq("id", options.region).maybeSingle();
+  if (region) {
     if (place?.level === "district") {
       q = q.or(
         `attributes->>districtId.eq.${options.region},attributes->coverDistrictIds.cs.["${options.region}"]` +
@@ -85,10 +94,7 @@ export async function browseProviders(options: {
   // Enough to rank the whole set (a few hundred at most per service today).
   const { data: rows } = await q.limit(500);
   const all = rows ?? [];
-  const { data: suspended } = all.length
-    ? await db.from("users").select("id").in("id", all.map((r) => r.user_id)).eq("status", "suspended")
-    : { data: [] as { id: string }[] };
-  const out = new Set([...(suspended ?? []).map((u) => u.id), ...(await hiddenUserIds())]);
+  const out = new Set([...suspended, ...hidden]);
   const shown = all.filter((r) => !out.has(r.user_id));
 
   const [ratings, verified, { data: idsOk }, { data: languageRows }] = await Promise.all([

@@ -24,3 +24,18 @@ export async function hiddenUserIds(): Promise<string[]> {
 export function notInList(ids: string[]): string | null {
   return ids.length ? `(${ids.join(",")})` : null;
 }
+
+let suspendedCache: { ids: Set<string>; at: number } | null = null;
+
+/**
+ * Suspended accounts, for leaving them out of public lists: a handful at
+ * most, so the whole list, kept a minute -- rather than sending every
+ * listed person's id to be checked on each page.
+ */
+export async function suspendedUserIds(): Promise<Set<string>> {
+  if (suspendedCache && Date.now() - suspendedCache.at < 60_000) return suspendedCache.ids;
+  const { data, error } = await createAdminClient().from("users").select("id").eq("status", "suspended");
+  if (error) return suspendedCache?.ids ?? new Set();
+  suspendedCache = { ids: new Set((data ?? []).map((u) => u.id)), at: Date.now() };
+  return suspendedCache.ids;
+}

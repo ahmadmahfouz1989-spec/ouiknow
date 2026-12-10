@@ -20,8 +20,11 @@ export async function GET(request: Request) {
   // Their app or website is open (every page checks this): what was sent to
   // them has arrived -- the second, grey tick on the sender's side.
   const db = createAdminClient();
-  await db.rpc("mark_messages_delivered", { p_user: user.id });
-  const [conversations, missedCalls] = await Promise.all([allConversations(supabase, user.id, match), unseenMissedCalls(db, user.id)]);
+  const [, conversations, missedCalls] = await Promise.all([
+    db.rpc("mark_messages_delivered", { p_user: user.id }),
+    allConversations(supabase, user.id, match),
+    unseenMissedCalls(db, user.id),
+  ]);
   // missedCalls: calls you missed and haven't looked at, for the Messages badge.
   return NextResponse.json({ conversations, missedCalls });
 }

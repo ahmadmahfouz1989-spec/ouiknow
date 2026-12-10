@@ -1,3 +1,4 @@
+import { getCategories } from "@/lib/categories";
 import { cookies } from "next/headers";
 import Image from "next/image";
 import { canOptimize } from "@/lib/image-src";
@@ -29,8 +30,24 @@ type Props = {
 
 async function categoryOf(slug: string) {
   if (!isCategorySlug(slug)) return null;
-  const { data } = await createAdminClient().from("categories").select("id, slug, name_en, name_ar, tagline_en, tagline_ar, status").eq("slug", slug).maybeSingle();
-  return data?.status === "live" ? data : null;
+  // From the services list kept in memory, not a database trip each time.
+  const found = (await getCategories()).find((c) => c.slug === slug);
+  return found?.status === "live" ? found : null;
+}
+
+// Governorates and districts: fixed, so loaded once and kept (an hour).
+let placesCache: { at: number; rows: { id: string; name_en: string; name_ar: string; level: string; parent_location_id: string | null }[] } | null = null;
+async function regionPlaces() {
+  if (placesCache && Date.now() - placesCache.at < 3_600_000) return placesCache.rows;
+  const { data, error } = await createAdminClient()
+    .from("locations")
+    .select("id, name_en, name_ar, level, parent_location_id, sort_order")
+    .in("level", ["governorate", "district"])
+    .not("code", "is", null)
+    .order("sort_order");
+  const rows = data ?? [];
+  if (!error && rows.length) placesCache = { at: Date.now(), rows };
+  return rows;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -58,22 +75,25 @@ export default async function BrowsePage({ params, searchParams }: Props) {
     return;
   }
 
-  const supabase = await createClient();
-  const user = await currentUser();
-  const t = await getTranslations("Browse");
-  const tTrades = await getTranslations("Trades");
-  const tErrands = await getTranslations("ErrandServices");
+  const [supabase, user, t, tTrades, tErrands, cookieStore, messages] = await Promise.all([
+    createClient(),
+    currentUser(),
+    getTranslations("Browse"),
+    getTranslations("Trades"),
+    getTranslations("ErrandServices"),
+    cookies(),
+    getMessages(),
+  ]);
   const ar = locale === "ar";
   const name = ar ? category.name_ar : category.name_en;
 
   // ?region=all shows all of Lebanon even when an area is remembered.
-  const cookieRegion = (await cookies()).get(REGION_COOKIE)?.value || "";
+  const cookieRegion = cookieStore.get(REGION_COOKIE)?.value || "";
   const region = sp.region === "all" ? "" : (sp.region ?? cookieRegion);
   const page = Math.max(0, Number(sp.page) || 0);
   const serviceCodes: readonly string[] =
     slug === "maintenance" || isStandardCategory(slug) ? (await subcategoriesOf(slug)).map((s) => s.slug) : slug === "errands" ? ERRAND_SERVICES : [];
   const service = serviceCodes.includes(sp.service ?? "") ? sp.service! : "";
-  const messages = await getMessages();
   const serviceLabel = (code: string) =>
     slug === "maintenance" ? tTrades(code as "plumber") : slug === "errands" ? tErrands(code as "delivery") : subcategoryLabel(messages, code, slug);
   // Trust filters: languages where the service asks for them, years everywhere but errands.
@@ -90,9 +110,13 @@ export default async function BrowsePage({ params, searchParams }: Props) {
   };
   const filtered = trust.idChecked || trust.minYears > 0 || !!trust.language;
 
-  const [result, { data: places }] = await Promise.all([
+  const [result, places, { data: mine }] = await Promise.all([
     browseProviders({ slug, region: region || null, service: service || null, page, idChecked: trust.idChecked, minYears: trust.minYears, language: trust.language || null }),
-    createAdminClient().from("locations").select("id, name_en, name_ar, level, parent_location_id, sort_order").in("level", ["governorate", "district"]).not("code", "is", null).order("sort_order"),
+    regionPlaces(),
+    // Whether a signed-in person already has a profile in this service.
+    user
+      ? supabase.from("generic_profiles").select("id").eq("user_id", user.id).eq("category_id", category.id).neq("status", "draft").limit(1)
+      : Promise.resolve({ data: null }),
   ]);
   const regions: RegionGroup[] = (places ?? [])
     .filter((p) => p.level === "governorate")
@@ -102,10 +126,6 @@ export default async function BrowsePage({ params, searchParams }: Props) {
       districts: (places ?? []).filter((d) => d.parent_location_id === g.id).map((d) => ({ id: d.id, name: ar ? d.name_ar : d.name_en })),
     }));
 
-  // Whether a signed-in person already has a profile in this service.
-  const { data: mine } = user
-    ? await supabase.from("generic_profiles").select("id").eq("user_id", user.id).eq("category_id", category.id).neq("status", "draft").limit(1)
-    : { data: null };
   const signup = (next: string) => `/signup?next=${encodeURIComponent(next)}`;
   const saved = user && result ? await savedProfileIds(supabase, user.id, result.cards.map((c) => c.id)) : new Set<string>();
   const joined = new Intl.DateTimeFormat(ar ? "ar-LB" : "en-GB", { month: "short", year: "numeric" });

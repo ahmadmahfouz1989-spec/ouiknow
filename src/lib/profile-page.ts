@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -95,19 +96,22 @@ export async function loadProfilePage(
 ): Promise<ProfilePageData | null> {
   const { data: found } = await supabase.from("generic_profiles").select(FIELDS).eq("id", profileId).maybeSingle();
   if (!found) return null;
-  // Its area and district names, where it has them, in place of the governorate.
-  const [row] = await withPlaceNames([found]);
 
-  const { user_id: ownerId, category_id: categoryId, ...visible } = row;
+  const { user_id: ownerId, category_id: categoryId } = found;
   const isOwn = ownerId === viewerId;
-  const attributes = (visible.attributes ?? {}) as Record<string, unknown>;
-  const role = visible.role as "seeker" | "provider";
+  const attributes = (found.attributes ?? {}) as Record<string, unknown>;
+  const role = found.role as "seeker" | "provider";
 
   const languageIds = Array.isArray(attributes.languageIds)
     ? attributes.languageIds.filter((x): x is string => typeof x === "string")
     : [];
 
-  const [siblings, languages, reviews, featured, saved, owner, viewerProfile, work, activity, views, idDocument] = await Promise.all([
+  // Counted once a day per viewer (the owner never sees who), after the page is sent.
+  if (!isOwn) after(() => recordProfileView(profileId, viewerId));
+
+  const [[row], siblings, languages, reviews, featured, saved, owner, viewerProfile, work, activity, views, idDocument] = await Promise.all([
+    // Its area and district names, where it has them, in place of the governorate.
+    withPlaceNames([found]),
     supabase
       .from("generic_profiles")
       .select("id, role, created_at, categories(slug, name_en, name_ar)")
@@ -140,9 +144,10 @@ export async function loadProfilePage(
     isOwn ? profileViewCounts([profileId]) : Promise.resolve(null),
     // Only whether the ID was checked ever leaves the server, never the document.
     createAdminClient().from("id_documents").select("status").eq("profile_id", profileId).maybeSingle(),
-    // Counted once a day per viewer; the owner never sees who.
-    isOwn ? Promise.resolve() : recordProfileView(profileId, viewerId),
   ]);
+  // What the page shows: not whose account it is, nor the category id.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { user_id: _owner, category_id: _category, ...visible } = row;
 
   let match: ProfileMatch | null = null;
   if (viewerProfile.data) {

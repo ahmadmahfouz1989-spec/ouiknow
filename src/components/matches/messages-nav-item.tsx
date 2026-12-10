@@ -7,40 +7,56 @@ import { ChatIcon } from "@/components/nav-icons";
 import { UNREAD_CHANGED_EVENT } from "@/lib/unread-events";
 import { nativeCalls } from "@/lib/native-app";
 
+// One count for the whole page: the side menu and the phone's tab bar both
+// show it, and asked separately they doubled the requests.
+let shared = 0;
+const listeners = new Set<(n: number) => void>();
+let stop: (() => void) | null = null;
+
+function startPolling() {
+  // `load` is hoisted: the timer can start first, so a 401 can stop it.
+  const interval = setInterval(load, 30000);
+  function load() {
+    fetch("/api/inbox/unread")
+      .then((res) => {
+        // Not signed in (a visitor looking around): nothing to count.
+        if (res.status === 401) {
+          clearInterval(interval);
+          return { count: 0 };
+        }
+        return res.json();
+      })
+      .then((body: { count?: number }) => {
+        // Unread messages plus calls missed and not looked at yet.
+        shared = body.count ?? 0;
+        for (const l of listeners) l(shared);
+        // The app icon shows the same number (iPhone, apps from 1.6).
+        nativeCalls()?.setBadge?.({ count: shared }).catch(() => {});
+      })
+      .catch(() => {});
+  }
+  load();
+  window.addEventListener(UNREAD_CHANGED_EVENT, load);
+  return () => {
+    clearInterval(interval);
+    window.removeEventListener(UNREAD_CHANGED_EVENT, load);
+  };
+}
+
 function useUnreadCount(signedIn: boolean) {
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(shared);
 
   useEffect(() => {
     // A visitor has no messages: don't ask.
     if (!signedIn) return;
-    // `load` is hoisted: the timer can start first, so a 401 can stop it.
-    const interval = setInterval(load, 30000);
-    function load() {
-      fetch("/api/inbox")
-        .then((res) => {
-          // Not signed in (a visitor looking around): nothing to count.
-          if (res.status === 401) {
-            clearInterval(interval);
-            return { conversations: [] };
-          }
-          return res.json();
-        })
-        .then((body) => {
-          // Unread messages plus calls missed and not looked at yet.
-          const total =
-            (body.conversations ?? []).reduce((sum: number, c: { unreadCount: number }) => sum + c.unreadCount, 0) +
-            (body.missedCalls ?? 0);
-          setUnreadCount(total);
-          // The app icon shows the same number (iPhone, apps from 1.6).
-          nativeCalls()?.setBadge?.({ count: total }).catch(() => {});
-        })
-        .catch(() => {});
-    }
-    load();
-    window.addEventListener(UNREAD_CHANGED_EVENT, load);
+    listeners.add(setUnreadCount);
+    if (!stop) stop = startPolling();
     return () => {
-      clearInterval(interval);
-      window.removeEventListener(UNREAD_CHANGED_EVENT, load);
+      listeners.delete(setUnreadCount);
+      if (listeners.size === 0) {
+        stop?.();
+        stop = null;
+      }
     };
   }, [signedIn]);
 

@@ -6,7 +6,7 @@ import { fillMissingSearchText } from "@/lib/search-text";
 import { POST_FEED_COLUMNS, resolvePostAuthors } from "@/lib/posts";
 import { withPlaceNames } from "@/lib/place-names";
 import { featuredUserIds } from "@/lib/featured";
-import { hiddenUserIds, notInList } from "@/lib/hidden-accounts";
+import { hiddenUserIds, notInList, suspendedUserIds } from "@/lib/hidden-accounts";
 
 /** Results per section; a full section shows its count as "20+". */
 export const SEARCH_LIMIT = 20;
@@ -95,14 +95,9 @@ async function profileReader(userId: string | null) {
  * The database's own rule hides suspended accounts from signed-in viewers;
  * read on the server for a visitor, it's done here.
  */
-async function withoutSuspended<T extends { user_id: string }>(supabase: Reader, rows: T[]): Promise<T[]> {
+async function withoutSuspended<T extends { user_id: string }>(_supabase: Reader, rows: T[]): Promise<T[]> {
   if (!rows.length) return rows;
-  const { data: suspended } = await supabase
-    .from("users")
-    .select("id")
-    .in("id", rows.map((p) => p.user_id))
-    .eq("status", "suspended");
-  const out = new Set((suspended ?? []).map((u) => u.id));
+  const out = await suspendedUserIds();
   return rows.filter((p) => !out.has(p.user_id));
 }
 
