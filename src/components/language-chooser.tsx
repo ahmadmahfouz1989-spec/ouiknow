@@ -4,6 +4,7 @@ import { useLocale } from "next-intl";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import BrandMark from "@/components/brand-mark";
 import { LANGUAGE_CHOSEN_COOKIE } from "@/lib/language-ask";
+import { track } from "@/lib/track";
 
 /**
  * The first time someone opens the app or the website: "English or
@@ -18,6 +19,7 @@ export default function LanguageChooser() {
   const pathname = usePathname();
 
   function choose(next: "en" | "ar") {
+    track("language_selected", { language: next });
     document.cookie = `${LANGUAGE_CHOSEN_COOKIE}=1; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
     document.documentElement.removeAttribute("data-lang-ask");
     if (next !== locale) {

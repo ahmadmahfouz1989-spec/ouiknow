@@ -13,6 +13,7 @@ import {
   LISTS,
   missingItems,
   providerReach,
+  tourSummary,
   type JourneyRow,
   type ListKey,
   type Stage,
@@ -67,6 +68,7 @@ export default function AdminJourneyPage() {
   }, [rows, locale]);
 
   const funnel = useMemo(() => funnels(rows, now), [rows, now]);
+  const tour = useMemo(() => tourSummary(rows), [rows]);
   const listCounts = useMemo(() => new Map(LISTS.map((l) => [l, rows.filter((r) => inList(r, l, me, now)).length])), [rows, me, now]);
 
   const visible = useMemo(() => {
@@ -236,6 +238,31 @@ export default function AdminJourneyPage() {
             ))}
           </div>
 
+          {tour.started > 0 && (
+            <section className={ui.card + " p-5 mb-6"}>
+              <h2 className="font-semibold mb-1">{t("tourTitle")}</h2>
+              <p className="text-xs text-muted mb-3">{t("tourHint")}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                {[
+                  [t("tourStarted"), tour.started],
+                  [t("tourCompleted"), tour.completed],
+                  [t("tourInProgress"), tour.inProgress],
+                  [t("tourSkipped"), tour.skipped],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="rounded-xl bg-surface-sunken p-3">
+                    <p className="text-xl font-semibold tabular-nums">{value}</p>
+                    <p className="text-xs text-muted">{label}</p>
+                  </div>
+                ))}
+              </div>
+              {tour.skipped > 0 && (
+                <p className="text-xs text-muted mt-3">
+                  {t("tourSkippedAt")} {tour.skippedAt.map((n, i) => t("tourStepCount", { step: i + 1, count: n })).join(" · ")}
+                </p>
+              )}
+            </section>
+          )}
+
           <div className="flex flex-wrap gap-2 mb-4">
             <button type="button" className={ui.pill(list === "all" && !step)} onClick={() => pickList("all")}>
               {t("list.all")} <span className="text-muted">{rows.length}</span>
@@ -339,6 +366,13 @@ export default function AdminJourneyPage() {
   );
 }
 
+function tourLabel(t: ReturnType<typeof useTranslations>, tour: NonNullable<Row["tour"]>) {
+  if (tour.last === "tutorial_completed") return t("tourDone");
+  if (tour.last === "tutorial_skipped") return t("tourSkippedStep", { step: tour.step ?? "?" });
+  if (tour.last === "tutorial_step_completed") return t("tourAtStep", { step: Number(tour.step ?? 0) + 1 });
+  return t("tourAtStep", { step: 1 });
+}
+
 function relative(t: ReturnType<typeof useTranslations>, iso: string | null, now: number) {
   const d = daysSince(iso, now);
   if (d === null) return t("never");
@@ -379,6 +413,7 @@ function UserRow({
           <span className={ui.badge(stageTone(row.stage))}>{t(`stage.${row.stage}`)}</span>
           {row.followup && <span className={ui.badge("secondary")}>{t(`status.${row.followup.status}`)}</span>}
           {assignee && <span className="text-xs text-muted">→ {assignee}</span>}
+          {row.tour && <span className="text-xs text-muted">· {tourLabel(t, row.tour)}</span>}
         </div>
         <p className="text-xs text-muted mt-1">
           {[

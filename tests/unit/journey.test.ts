@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { customerReach, funnels, inList, missingItems, providerReach, stageOf, whatsappNumber, type JourneyProfile, type JourneyRow } from "@/lib/journey";
+import { customerReach, funnels, inList, missingItems, providerReach, stageOf, tourSummary, whatsappNumber, type JourneyProfile, type JourneyRow } from "@/lib/journey";
 import { whatsappTemplate } from "@/lib/journey-templates";
 
 const NOW = Date.parse("2026-12-11T12:00:00Z");
@@ -150,5 +150,19 @@ describe("WhatsApp", () => {
     expect(text).toContain("توصيل");
     expect(text.endsWith("https://oui-know.com/x")).toBe(true);
     expect(whatsappTemplate("no_profile", "en", { name: null, admin: "Ahmad", service: null, link: null }).startsWith("Hi,")).toBe(true);
+  });
+});
+
+describe("guided tour summary", () => {
+  it("counts each person once, by their latest tour event", () => {
+    const at = daysAgo(1);
+    const s = tourSummary([
+      person(),
+      person({ tour: { last: "tutorial_completed", step: null, at } }),
+      person({ tour: { last: "tutorial_skipped", step: "3", at } }),
+      person({ tour: { last: "tutorial_skipped", step: "3", at } }),
+      person({ tour: { last: "tutorial_step_completed", step: "2", at } }),
+    ]);
+    expect(s).toEqual({ started: 4, completed: 1, inProgress: 1, skipped: 2, skippedAt: [0, 0, 2, 0, 0] });
   });
 });

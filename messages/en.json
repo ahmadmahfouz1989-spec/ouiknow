@@ -1535,7 +1535,9 @@
     "store": "ouiKnow Store",
     "storeHint": "Products delivered to your door",
     "explore": "Explore",
-    "exploreHint": "Work, projects and posts"
+    "exploreHint": "Work, projects and posts",
+    "help": "How to use ouiKnow?",
+    "helpHint": "Replay the tour, quick answers"
   },
   "Requests": {
     "title": "My posts",
@@ -3806,6 +3808,72 @@
     "reminderKind": {
       "finish_profile": "finish your profile",
       "get_started": "get started"
+    },
+    "tourTitle": "Guided tour",
+    "tourHint": "Customers' first Delivery request. Each person counted once, by where they are now.",
+    "tourStarted": "Started",
+    "tourCompleted": "Finished",
+    "tourInProgress": "Still going",
+    "tourSkipped": "Skipped",
+    "tourSkippedAt": "Skipped at:",
+    "tourStepCount": "step {step}: {count}",
+    "tourDone": "tour finished",
+    "tourSkippedStep": "skipped the tour at step {step}",
+    "tourAtStep": "tour at step {step}"
+  },
+  "Tour": {
+    "stepOf": "Step {step} of {total}",
+    "next": "Next",
+    "gotIt": "Got it",
+    "finish": "Finish",
+    "skip": "Skip tour",
+    "close": "Close",
+    "hints": {
+      "delivery": {
+        "title": "Send anything across town",
+        "body": "Tap Delivery to ask a nearby rider to pick something up for you."
+      },
+      "what": {
+        "title": "What should the rider do?",
+        "body": "Pick the kind of delivery and describe it in a few words: what to pick up, any details riders should know."
+      },
+      "formNext": {
+        "title": "Then tap Next",
+        "body": "You can come back and change anything before sending."
+      },
+      "pickup": {
+        "title": "Where should the rider pick up?",
+        "body": "Search a shop or street, or move the pin on the map."
+      },
+      "dropoff": {
+        "title": "Where should it go?",
+        "body": "Add the drop-off the same way. Riders see both before they reply."
+      },
+      "send": {
+        "title": "Send it to nearby riders",
+        "body": "Choose when, add a budget if you like, then send. Riders close to the pickup reply with a price and a time, and you choose who goes."
+      },
+      "done": {
+        "title": "You're all set!",
+        "body": "Offers appear on this page, each with the rider's price and time. Need help later? Tap ? any time."
+      }
+    }
+  },
+  "Help": {
+    "title": "How to use ouiKnow?",
+    "subtitle": "A one-minute tour of sending your first delivery request.",
+    "replay": "Replay the tour",
+    "whatsapp": "Talk to us on WhatsApp",
+    "menuHint": "Replay the tour, quick answers",
+    "q": {
+      "offers": "How do rider offers work?",
+      "track": "How do I follow my delivery?",
+      "cancel": "Can I cancel a request?"
+    },
+    "a": {
+      "offers": "Your request goes to riders near the pickup. Each one who wants it replies with a price and a time, and you pick the offer you like.",
+      "track": "Once a rider is on the way, open the order to see them on the map until they deliver.",
+      "cancel": "Yes. Open the order and tap Cancel order. You can say why if you like."
     }
   }
 }

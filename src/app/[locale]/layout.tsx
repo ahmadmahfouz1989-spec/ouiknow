@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 import ServiceWorkerRegister from "@/components/service-worker-register";
 import NativeAppBridge from "@/components/native-app-bridge";
+import FirstOpenTracker from "@/components/first-open-tracker";
 import LanguageChooser from "@/components/language-chooser";
 import { LANGUAGE_ASK_SCRIPT } from "@/lib/language-ask";
 import MetaPixel from "@/components/meta-pixel";
@@ -114,6 +115,7 @@ export default async function LocaleLayout({
         </Script>
         <ServiceWorkerRegister />
         <NativeAppBridge />
+        <FirstOpenTracker />
         <InviteCapture />
         {/* Reads the search query, which needs a Suspense boundary. */}
         <Suspense fallback={null}>

@@ -6,6 +6,8 @@ import { Link } from "@/i18n/navigation";
 import { LOOK } from "@/components/category-look";
 import { BriefcaseIcon, BuildingIcon, DotsIcon, PersonIcon, SearchIcon } from "@/components/home-icons";
 import { ui } from "@/lib/ui";
+import { track } from "@/lib/track";
+import { readTour, startTour, writeTour } from "@/lib/tour";
 
 type Service = { slug: string; icon: string; name: string };
 
@@ -31,6 +33,19 @@ export default function WelcomeClient({ categories, title, adding = false }: { c
   const t = useTranslations("Welcome");
   const [type, setType] = useState<AccountType | null>(null);
 
+  function choose(a: AccountType) {
+    setType(a);
+    track("role_selected", { role: a === "customer" ? "seeker" : "provider", type: a });
+    // Someone new who needs help gets the guided tour of a first Delivery request (once).
+    if (a === "customer" && !adding) startTour({ replay: false });
+    // Went back and chose to offer a service instead: the customer tour isn't for them.
+    const tour = readTour();
+    if (a !== "customer" && tour?.status === "active" && tour.step === 0 && !tour.replay) {
+      track("tutorial_skipped", { step: 1 });
+      writeTour({ ...tour, status: "skipped" });
+    }
+  }
+
   if (!type) {
     return (
       <>
@@ -40,7 +55,7 @@ export default function WelcomeClient({ categories, title, adding = false }: { c
           {ACCOUNT_TYPES.map((a) => {
             const look = LOOKS[a];
             return (
-              <button key={a} type="button" onClick={() => setType(a)} className={ui.cardHover + " flex items-center gap-4 p-5 text-start"}>
+              <button key={a} type="button" onClick={() => choose(a)} className={ui.cardHover + " flex items-center gap-4 p-5 text-start"}>
                 <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${look.circle}`}>
                   <look.Icon className="h-6 w-6" />
                 </span>
@@ -79,7 +94,7 @@ export default function WelcomeClient({ categories, title, adding = false }: { c
         {shown.map((c) => {
           const look = LOOK[c.slug] ?? { Icon: DotsIcon, card: "bg-sky-soft/70", circle: "bg-sky-soft text-sky-ink" };
           return (
-            <Link key={c.slug} href={href(c.slug)} className={`flex flex-col gap-3 rounded-2xl p-4 transition active:scale-[0.98] ${look.card}`}>
+            <Link key={c.slug} href={href(c.slug)} data-tour={type === "customer" && c.slug === "errands" ? "delivery" : undefined} className={`flex flex-col gap-3 rounded-2xl p-4 transition active:scale-[0.98] ${look.card}`}>
               <span className={`flex h-11 w-11 items-center justify-center rounded-full ${look.circle}`}>
                 <look.Icon className="h-6 w-6" />
               </span>

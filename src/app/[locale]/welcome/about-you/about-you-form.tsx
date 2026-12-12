@@ -11,6 +11,7 @@ import NationalitySelect from "@/components/onboarding/nationality-select";
 import AvatarIllustration from "@/components/illustrations/avatar-illustration";
 import type { AccountBasics } from "@/lib/account-basics";
 import { forgetInvite, storedInvite } from "@/lib/invite-capture";
+import { track } from "@/lib/track";
 
 type Field = "fullName" | "contactPhone" | "nationality" | "photoUrl";
 
@@ -75,6 +76,7 @@ export default function AboutYouForm({ initial, next, askInvite = false }: { ini
       setError({ field, text: field ? text[field] : t("saveFailed") });
       return;
     }
+    track("registration_completed");
     if (askInvite && inviteCode.trim().length >= 4) {
       // Best effort: a wrong code doesn't stop them, and it can be fixed in Points & invites.
       const claimed = await request("/api/referrals/claim", {

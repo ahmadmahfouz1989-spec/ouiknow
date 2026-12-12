@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { ui } from "@/lib/ui";
 import { request } from "@/lib/request";
+import { track } from "@/lib/track";
 import LocationPicker from "@/components/onboarding/location-picker";
 import MapPlacePicker from "@/components/orders/map-place-picker";
 import { emptyMapPlace, mapsEnabled, placePoint, placeReady, type MapPlace } from "@/lib/google-maps";
@@ -80,6 +81,11 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
   const errorText = useOrderErrorText();
   const [service, setService] = useState<ErrandService>(prefill?.service ?? "delivery");
   const [description, setDescription] = useState(prefill?.description ?? "");
+
+  // Opening the form counts as starting a request (once per visit).
+  useEffect(() => {
+    track("service_request_started", { category: "errands" });
+  }, []);
   const [pickup, setPickup] = useState<Place>(prefill?.pickup ?? emptyPlace);
   const [dropoff, setDropoff] = useState<Place>(prefill?.dropoff ?? (prefill ? { ...emptyPlace, detail: prefill.dropoffDetail } : emptyPlace));
   const [timing, setTiming] = useState<"asap" | "scheduled">(prefill?.timing ?? "asap");
@@ -354,6 +360,7 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
     } catch {}
     draftReady.current = false;
     celebrate();
+    track("service_request_submitted", { category: "errands", service });
     router.push(`/orders/${body.order.id}`);
   }
 
@@ -413,7 +420,7 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
       )}
 
       {step === 1 && (
-      <label ref={(el) => { sections.current.description = el; }} className="flex flex-col gap-2">
+      <label ref={(el) => { sections.current.description = el; }} data-tour="what" className="flex flex-col gap-2">
         <span className={ui.label}>{t("whatNeeded")}</span>
         <textarea
           dir="auto"
@@ -450,7 +457,7 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
       {step === 2 && (useMap ? (
         <>
           <section ref={(el) => { sections.current.pickup = el; }} className={ui.card + " flex flex-col gap-3 p-4" + (stillMissing("pickup") ? " ring-2 ring-danger/50" : "")}>
-            <h2 className="font-semibold text-ink">{needsDropoff ? t("mapFrom") : t("mapWhere")}</h2>
+            <h2 data-tour="pickup" className="font-semibold text-ink">{needsDropoff ? t("mapFrom") : t("mapWhere")}</h2>
             {stillMissing("pickup") && <p className="text-sm text-danger">{tp(pickupMap.manual ? "manualMissing" : needsDropoff ? "pickupMissing" : "placeMissing")}</p>}
             <MapPlacePicker kind="pickup" value={pickupMap} onChange={setPickupMap} ride={ride} />
           </section>
@@ -489,7 +496,7 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
           )}
           {needsDropoff && (
             <section ref={(el) => { sections.current.dropoff = el; }} className={ui.card + " flex flex-col gap-3 p-4" + (stillMissing("dropoff") ? " ring-2 ring-danger/50" : "")}>
-              <h2 className="font-semibold text-ink">{ride ? tp("goingTo") : t("mapTo")}</h2>
+              <h2 data-tour="dropoff" className="font-semibold text-ink">{ride ? tp("goingTo") : t("mapTo")}</h2>
               {stillMissing("dropoff") && <p className="text-sm text-danger">{tp(dropoffMap.manual ? "manualMissing" : "dropoffMissing")}</p>}
               <MapPlacePicker kind="dropoff" value={dropoffMap} onChange={setDropoffMap} ride={ride} />
             </section>
@@ -506,13 +513,13 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
       ) : (
         <>
           <section className="flex flex-col gap-2">
-            <span className={ui.label}>{t("pickup")}</span>
+            <span data-tour="pickup" className={ui.label}>{t("pickup")}</span>
             {placeFields(pickup, setPickup)}
           </section>
 
           {needsDropoff && (
             <section className="flex flex-col gap-2">
-              <span className={ui.label}>{t("dropoff")}</span>
+              <span data-tour="dropoff" className={ui.label}>{t("dropoff")}</span>
               {placeFields(dropoff, setDropoff)}
             </section>
           )}
@@ -678,11 +685,11 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
         {/* Separate keys: the same button turning into Send during the tap
             that reached step 3 would send the order straight away. */}
         {step < 3 ? (
-          <button key="next" type="button" onClick={next} className={ui.buttonPrimary + " flex-1"}>
+          <button key="next" type="button" onClick={next} data-tour="form-next" className={ui.buttonPrimary + " flex-1"}>
             {t("stepNext")}
           </button>
         ) : (
-          <button key="send" type="submit" disabled={sending || uploadingPhoto} className={ui.buttonPrimary + " flex-1"}>
+          <button key="send" type="submit" disabled={sending || uploadingPhoto} data-tour="send" className={ui.buttonPrimary + " flex-1"}>
             {sending ? t("placing") : chosenRider ? t("placeOrderTo", { name: chosenRider.name }) : t("placeOrder")}
           </button>
         )}

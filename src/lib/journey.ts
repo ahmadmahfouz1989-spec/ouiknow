@@ -60,6 +60,8 @@ export type JourneyRow = {
   views: number;
   views14: number;
   followup: JourneyFollowup | null;
+  /** Latest guided-tour event (tutorial_started / _step_completed / _skipped / _completed), if any. */
+  tour?: { last: string; step: string | null; at: string } | null;
 };
 
 /** Where someone is, furthest step first. */
@@ -239,6 +241,24 @@ export function funnels(rows: JourneyRow[], now = Date.now()): { provider: Funne
     provider: PROVIDER_STEPS.map((key, i) => ({ key, count: prov.filter((n) => n > i).length })),
     customer: CUSTOMER_STEPS.map((key, i) => ({ key, count: cust.filter((n) => n > i).length })),
   };
+}
+
+export type TourSummary = { started: number; completed: number; inProgress: number; skipped: number; skippedAt: number[] };
+
+/** The guided tour across everyone: from each person's latest tour event. */
+export function tourSummary(rows: JourneyRow[], steps = 5): TourSummary {
+  const out: TourSummary = { started: 0, completed: 0, inProgress: 0, skipped: 0, skippedAt: Array(steps).fill(0) };
+  for (const r of rows) {
+    if (!r.tour) continue;
+    out.started++;
+    if (r.tour.last === "tutorial_completed") out.completed++;
+    else if (r.tour.last === "tutorial_skipped") {
+      out.skipped++;
+      const at = Number(r.tour.step);
+      if (at >= 1 && at <= steps) out.skippedAt[at - 1]++;
+    } else out.inProgress++;
+  }
+  return out;
 }
 
 /** wa.me wants digits only, with the country code. Numbers saved the local way (71 123 456, 03 123 456) are Lebanese. */

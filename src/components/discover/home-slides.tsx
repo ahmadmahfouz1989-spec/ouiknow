@@ -55,7 +55,8 @@ export default function HomeSlides({ slides }: { slides: HomeSlide[] }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = setInterval(() => {
       const el = track.current;
-      if (!el || document.hidden) return;
+      // Held still while the guided tour points at the Delivery card.
+      if (!el || document.hidden || document.documentElement.hasAttribute("data-tour-active")) return;
       const next = (Math.round(Math.abs(el.scrollLeft) / (el.clientWidth || 1)) + 1) % slides.length;
       scrollToCard(el, next);
     }, EVERY_MS);
@@ -78,7 +79,7 @@ export default function HomeSlides({ slides }: { slides: HomeSlide[] }) {
           const look = LOOKS[s.key];
           return (
             <li key={s.key} className="w-full shrink-0 snap-start px-4 sm:px-0" aria-roledescription="slide" aria-label={`${i + 1} / ${slides.length}`}>
-              <Link href={s.href} className={`relative flex min-h-40 overflow-hidden rounded-3xl p-5 transition active:scale-[0.99] ${look.card}`}>
+              <Link href={s.href} data-tour={s.key === "delivery" ? "delivery" : undefined} className={`relative flex min-h-40 overflow-hidden rounded-3xl p-5 transition active:scale-[0.99] ${look.card}`}>
                 <span className="relative z-10 flex max-w-[68%] flex-col items-start gap-1.5">
                   <span className={`font-display text-2xl font-extrabold leading-tight ${look.text}`}>{s.title}</span>
                   <span className={`text-sm ${look.sub}`}>{s.body}</span>

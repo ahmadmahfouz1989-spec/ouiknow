@@ -26,6 +26,8 @@ import DeliveryTracker from "@/components/orders/delivery-tracker";
 import InstallPrompt from "@/components/install-prompt";
 import PushSync from "@/components/push-sync";
 import PushPrompt from "@/components/push-prompt";
+import GuidedTour from "@/components/tour/guided-tour";
+import HelpButton, { HelpIcon } from "@/components/tour/help-button";
 import type { CategorySlug } from "@/lib/category-slugs";
 import { LAST_CATEGORY_COOKIE } from "@/lib/last-category";
 import { REGION_COOKIE } from "@/lib/region";
@@ -215,6 +217,12 @@ export default async function AppShell({
                 )}
                 <MessagesSidebarItem active={active === "messages"} signedIn={!!user} />
                 <NotificationBell variant="sidebar" />
+                {user && (
+                  <HelpButton from="sidebar" className="flex items-center gap-3 rounded-xl px-3 py-2 text-start text-[15px] text-muted transition-colors hover:bg-surface-sunken hover:text-ink">
+                    <HelpIcon className="h-[22px] w-[22px] shrink-0" />
+                    <span>{tm("help")}</span>
+                  </HelpButton>
+                )}
                 <Link
                   href="/profile"
                   className={`flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors ${
@@ -303,6 +311,7 @@ export default async function AppShell({
             <InstallPrompt />
             <PushSync />
             {user && <PushPrompt />}
+            {user && <GuidedTour />}
 
             <main id={APP_MAIN_ID} className="flex-1 min-w-0 h-dvh overflow-y-auto overflow-x-hidden pt-[calc(3.5rem+env(safe-area-inset-top))] pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pt-0 sm:pb-0">
               {/* The page comes in quickly and only after a tap (PageTransition:

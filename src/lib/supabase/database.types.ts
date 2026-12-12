@@ -4,7 +4,27 @@ export type Database = {
   
   "public": {
           Tables: {
-            "blocks": {
+            "app_events": {
+                  Row: {
+                    "anon_id": string | null,"created_at": string,"id": number,"name": string,"platform": string | null,"props": Json,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "anon_id"?: string | null,"created_at"?: string,"id"?: never,"name": string,"platform"?: string | null,"props"?: Json,"user_id"?: string | null
+                  }
+                  Update: {
+                    "anon_id"?: string | null,"created_at"?: string,"id"?: never,"name"?: string,"platform"?: string | null,"props"?: Json,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_events_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"blocks": {
                   Row: {
                     "blocked_user_id": string,"blocker_user_id": string,"created_at": string
                   }

@@ -29,6 +29,7 @@ import {
 import { rememberRegion } from "@/lib/region";
 import PlaceSelect, { placeName, usePlaceTree } from "@/components/place-select";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
+import HelpButton, { HelpIcon } from "@/components/tour/help-button";
 import { useNotifications } from "@/components/notifications/notifications-provider";
 import { BackArrow, useGoBack } from "@/components/back-button";
 import { isTabRoot, useDrawerSwipe } from "./drawer-swipe";
@@ -220,6 +221,7 @@ export function MobileHeader({
             <span className="min-w-0 flex-1 flex justify-end">
               {pathname === "/feed" && <RegionPicker initial={region} />}
             </span>
+            {me && <HelpButton from="header" />}
             {me && <NotificationsHeaderLink />}
             <button
               type="button"
@@ -244,7 +246,7 @@ export function MobileHeader({
             <span className="flex-1 flex justify-center">
               <BrandMark />
             </span>
-            <span className="w-9 shrink-0" />
+            {me ? <HelpButton from="header" className="-me-2 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-ink transition hover:bg-surface-sunken" /> : <span className="w-9 shrink-0" />}
           </>
         )}
       </header>
@@ -375,6 +377,11 @@ export function MobileHeader({
             <RowText title={tm("settings")} hint={tm("settingsHint")} />
             {chevron}
           </Link>
+          <HelpButton from="menu" onOpen={close} className={MENU_ROW}>
+            <RowIcon tone="secondary"><HelpIcon className="h-[22px] w-[22px]" /></RowIcon>
+            <RowText title={tm("help")} hint={tm("helpHint")} />
+            {chevron}
+          </HelpButton>
         </nav>
 
         <div className="mx-5 border-t border-border pt-4">
