@@ -75,9 +75,9 @@ describe("broadcast messages", () => {
       expect(list).not.toContain(tutor.id);
     });
 
-    it("selected: only real, active providers, whatever ids are sent", async () => {
+    it("selected: any real, active account, provider or not, whatever ids are sent", async () => {
       const list = await resolveRecipients(admin, { audience: "selected", userIds: [tutor.id, inReview.id, parent.id, banned.id, randomUUID()] });
-      expect(list.sort()).toEqual([tutor.id, inReview.id].sort());
+      expect(list.sort()).toEqual([tutor.id, inReview.id, parent.id].sort());
     });
   });
 

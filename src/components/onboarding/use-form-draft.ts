@@ -8,6 +8,48 @@ import { useEffect, useRef, useState } from "react";
  * opening the form again brings them back (and says so). Saving or
  * cancelling clears it. Best-effort -- private browsing just means no draft.
  */
+// Which top-level answers are filled in -- enough to tell, on the admin
+// journey page, how far someone got before leaving a profile form.
+function filledKeys(form: unknown): { filled: string[]; total: number } {
+  if (!form || typeof form !== "object") return { filled: [], total: 0 };
+  const entries = Object.entries(form as Record<string, unknown>);
+  const filled = entries
+    .filter(([, v]) => {
+      if (typeof v === "string") return v.trim() !== "";
+      if (Array.isArray(v)) return v.length > 0;
+      if (typeof v === "number") return Number.isFinite(v);
+      if (typeof v === "boolean") return v;
+      if (v && typeof v === "object") return Object.keys(v).length > 0;
+      return false;
+    })
+    .map(([k]) => k)
+    .sort();
+  return { filled, total: entries.length };
+}
+
+/**
+ * Tells the server how far this form has got, a few seconds after typing
+ * stops and only when that changed. Best-effort: a failure is ignored.
+ */
+function useProgressReport(key: string, form: unknown) {
+  const last = useRef("");
+  useEffect(() => {
+    const { filled, total } = filledKeys(form);
+    const signature = `${key}|${filled.join(",")}`;
+    if (signature === last.current) return;
+    const timer = window.setTimeout(() => {
+      last.current = signature;
+      void fetch("/api/journey/form-progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key, filled, total }),
+        keepalive: true,
+      }).catch(() => {});
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [key, form]);
+}
+
 export function useFormDraft<T>(key: string, form: T, setForm: (value: T) => void) {
   const [restored, setRestored] = useState(false);
   const ready = useRef(false);
@@ -37,6 +79,9 @@ export function useFormDraft<T>(key: string, form: T, setForm: (value: T) => voi
       window.localStorage.setItem(key, JSON.stringify(form));
     } catch {}
   }, [key, form]);
+
+  // Opening the form counts as starting it: reported even before typing.
+  useProgressReport(key, form);
 
   return {
     restored,

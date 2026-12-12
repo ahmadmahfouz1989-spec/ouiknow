@@ -63,6 +63,9 @@ export function notificationHref(n: NotificationLike): string {
   if (isProviderApproval(n)) return `/u/${n.payload!.profile_id as string}?share=1`;
   const matchId = typeof n.payload?.generic_match_id === "string" ? n.payload.generic_match_id : null;
   const categorySlug = typeof n.payload?.category_slug === "string" ? n.payload.category_slug : null;
+  if (n.type === "reminder") {
+    return n.payload?.kind === "finish_profile" && categorySlug ? `/categories/${categorySlug}/onboarding?role=provider` : "/feed";
+  }
   if (n.type === "announcement") {
     return typeof n.payload?.broadcast_id === "string" ? `/announcements/${n.payload.broadcast_id}` : "/announcements";
   }
@@ -142,6 +145,10 @@ export function notificationLabel(n: NotificationLike, t: Translate, categoryNam
   const slug = typeof n.payload?.category_slug === "string" ? n.payload.category_slug : null;
   const category = slug && categoryName ? categoryName(slug) : null;
   if (n.type === "announcement" && typeof n.payload?.title === "string") return n.payload.title;
+  if (n.type === "reminder") {
+    if (n.payload?.kind === "finish_profile") return category ? t("reminder_finish_profile", { category }) : t("reminder_finish_profile_generic");
+    return t("reminder_get_started");
+  }
   if (isRiderApproval(n)) return t("profile_approved_rider");
   if (isProviderApproval(n) && category) return t("profile_approved_share", { category });
   if (category && PER_CATEGORY.has(n.type)) return t(`${n.type}_in`, { category });
@@ -201,6 +208,7 @@ const ACTIONS: Record<string, string> = {
 };
 
 export function notificationAction(n: NotificationLike, t: Translate): string | null {
+  if (n.type === "reminder") return t(n.payload?.kind === "finish_profile" ? "actionFinishProfile" : "actionExplore");
   const key = isRiderApproval(n) || isAutoOffline(n) ? "actionGoAvailable" : isProviderApproval(n) ? "actionShare" : ACTIONS[n.type];
   return key ? t(key) : null;
 }

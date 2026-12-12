@@ -622,6 +622,40 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"journey_reminders": {
+                  Row: {
+                    "kind": string,"sent_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "kind": string,"sent_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "kind"?: string,"sent_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "journey_reminders_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"journey_settings": {
+                  Row: {
+                    "id": boolean,"last_weekly_email_at": string | null,"reminders_enabled": boolean,"updated_at": string,"weekly_email": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: boolean,"last_weekly_email_at"?: string | null,"reminders_enabled"?: boolean,"updated_at"?: string,"weekly_email"?: boolean
+                  }
+                  Update: {
+                    "id"?: boolean,"last_weekly_email_at"?: string | null,"reminders_enabled"?: boolean,"updated_at"?: string,"weekly_email"?: boolean
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"languages": {
                   Row: {
                     "code": string,"id": string,"name_ar": string,"name_en": string,"name_fr": string
@@ -1490,16 +1524,94 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"users": {
+                },"user_followup_events": {
                   Row: {
-                    "accepts_calls": boolean,"contact_phone": string | null,"created_at": string,"email": string | null,"email_verified_at": string | null,"featured_until": string | null,"full_name": string | null,"id": string,"last_login_at": string | null,"nationality": string | null,"notify_new_profiles": boolean,"phone": string | null,"phone_verified_at": string | null,"photo_url": string | null,"preferred_language": string,"role": string | null,"status": string,"updated_at": string
+                    "admin_id": string | null,"created_at": string,"detail": string | null,"id": string,"kind": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts_calls"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id": string,"last_login_at"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"status"?: string,"updated_at"?: string
+                    "admin_id"?: string | null,"created_at"?: string,"detail"?: string | null,"id"?: string,"kind": string,"user_id": string
                   }
                   Update: {
-                    "accepts_calls"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id"?: string,"last_login_at"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"status"?: string,"updated_at"?: string
+                    "admin_id"?: string | null,"created_at"?: string,"detail"?: string | null,"id"?: string,"kind"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_followup_events_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_followup_events_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_followups": {
+                  Row: {
+                    "assigned_to": string | null,"last_contacted_at": string | null,"note": string | null,"remind_on": string | null,"status": string,"updated_at": string,"updated_by": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "assigned_to"?: string | null,"last_contacted_at"?: string | null,"note"?: string | null,"remind_on"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "assigned_to"?: string | null,"last_contacted_at"?: string | null,"note"?: string | null,"remind_on"?: string | null,"status"?: string,"updated_at"?: string,"updated_by"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_followups_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_followups_updated_by_fkey"
+      columns: ["updated_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_followups_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"user_form_progress": {
+                  Row: {
+                    "category_slug": string,"filled": string[],"role": string,"started_at": string,"total": number,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "category_slug": string,"filled"?: string[],"role": string,"started_at"?: string,"total"?: number,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "category_slug"?: string,"filled"?: string[],"role"?: string,"started_at"?: string,"total"?: number,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_form_progress_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"users": {
+                  Row: {
+                    "accepts_calls": boolean,"contact_phone": string | null,"created_at": string,"email": string | null,"email_verified_at": string | null,"featured_until": string | null,"full_name": string | null,"id": string,"last_login_at": string | null,"last_seen_at": string | null,"last_seen_platform": string | null,"nationality": string | null,"notify_new_profiles": boolean,"phone": string | null,"phone_verified_at": string | null,"photo_url": string | null,"preferred_language": string,"role": string | null,"signup_source": string | null,"status": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepts_calls"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id": string,"last_login_at"?: string | null,"last_seen_at"?: string | null,"last_seen_platform"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"signup_source"?: string | null,"status"?: string,"updated_at"?: string
+                  }
+                  Update: {
+                    "accepts_calls"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id"?: string,"last_login_at"?: string | null,"last_seen_at"?: string | null,"last_seen_platform"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"signup_source"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1600,6 +1712,9 @@ isOneToOne: false
 { Args: { "p_active_since"?: string,"p_category"?: string,"p_limit"?: number,"p_offset"?: number }; Returns: {
               "category_name_ar": string,"category_name_en": string,"category_slug": string,"from_provider": number,"from_seeker": number,"last_message_at": string,"match_id": string,"messages": number,"provider_name": string,"provider_profile_id": string,"seeker_name": string,"seeker_profile_id": string,"started_at": string,"started_by_side": string,"status": string,"total_count": number
             }[]
+                           },
+"admin_user_journey":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "app_badge_count":
 { Args: { "p_user": string }; Returns: number
@@ -1735,6 +1850,9 @@ isOneToOne: false
 { Args: { "items": Json }; Returns: {
               "name_ar": string,"name_en": string,"photo_url": string,"product_id": string,"quantity": number,"unit_price_usd": number
             }[]
+                           },
+"touch_last_seen":
+{ Args: { "p_platform": string,"p_source"?: string }; Returns: undefined
                            },
 "update_nanny_profile":
 { Args: { "p_availability": Json,"p_can_drive": boolean,"p_certifications": (string)[],"p_employment_type": string,"p_experience": Json,"p_full_name": string,"p_has_transportation": boolean,"p_language_ids": (string)[],"p_live_arrangement_pref": string,"p_location_detail": string,"p_location_id": string,"p_profile_photo_url": string,"p_short_intro": string,"p_work_radius_km": number,"p_years_experience": number }; Returns: {

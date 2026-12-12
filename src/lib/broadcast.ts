@@ -20,10 +20,21 @@ const PUSH_BODY_LENGTH = 178;
 
 /**
  * Everyone an audience reaches, each person once. "All" and a category mean
- * approved providers; picking someone by hand also reaches a provider still
- * in review. Suspended and deleted accounts are never included.
+ * approved providers; picking people by hand reaches anyone with an active
+ * account. Suspended and deleted accounts are never included.
  */
 export async function resolveRecipients(db: Db, target: Audience): Promise<string[]> {
+  // Picked by hand (here or from the journey page): anyone with an active
+  // account, whether or not they've made a profile yet.
+  if (target.audience === "selected") {
+    const picked = new Set<string>();
+    for (let i = 0; i < target.userIds.length; i += 200) {
+      const { data, error } = await db.from("users").select("id").eq("status", "active").in("id", target.userIds.slice(i, i + 200));
+      if (error) throw new Error(`broadcast recipients: ${error.message}`);
+      for (const row of data ?? []) picked.add(row.id);
+    }
+    return [...picked];
+  }
   const users = new Set<string>();
   for (let from = 0; ; from += PAGE) {
     let query = db
@@ -34,12 +45,8 @@ export async function resolveRecipients(db: Db, target: Audience): Promise<strin
       .eq("users.status", "active")
       .order("id")
       .range(from, from + PAGE - 1);
-    if (target.audience === "selected") {
-      query = query.neq("moderation_status", "rejected").in("user_id", target.userIds);
-    } else {
-      query = query.eq("moderation_status", "approved");
-      if (target.audience === "category") query = query.eq("category_id", target.categoryId);
-    }
+    query = query.eq("moderation_status", "approved");
+    if (target.audience === "category") query = query.eq("category_id", target.categoryId);
     const { data, error } = await query;
     if (error) throw new Error(`broadcast recipients: ${error.message}`);
     for (const row of data ?? []) users.add(row.user_id);

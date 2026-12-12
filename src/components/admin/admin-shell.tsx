@@ -67,6 +67,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     { href: "/admin/activity", label: t("navActivity"), Icon: ChatIcon },
     { href: "/admin/orders", label: t("navOrders"), Icon: BoxIcon },
     { href: "/admin/store", label: t("navStore"), Icon: BoxIcon, count: counts?.storeOrders },
+    { href: "/admin/journey", label: t("navJourney"), Icon: SparklesIcon },
     { href: "/admin/users", label: t("navUsers"), Icon: UsersIcon },
     { href: "/admin/feed", label: t("navFeed"), Icon: FeedIcon },
     { href: "/admin/broadcasts", label: t("navBroadcast"), Icon: MegaphoneIcon },

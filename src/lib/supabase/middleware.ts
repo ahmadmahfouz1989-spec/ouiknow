@@ -19,6 +19,39 @@ function adminDestination(rest: string, search: string): string {
   return rest.startsWith("/feed") ? `/admin/feed${search}` : "/admin";
 }
 
+// Where a visitor first came from (an ad, a shared link), kept until they
+// make an account -- see touch_last_seen.
+const SOURCE_COOKIE = "ok_src";
+// The day "last seen" was last written, so it's written once a day at most.
+const SEEN_COOKIE = "ok_seen";
+
+function landingSource(request: NextRequest, rest: string): string | null {
+  const params = request.nextUrl.searchParams;
+  const utm = params.get("utm_source");
+  if (utm) return utm.slice(0, 60);
+  if (params.has("fbclid")) return "meta";
+  if (params.has("gclid")) return "google";
+  if (rest.startsWith("/r/")) return "referral";
+  return null;
+}
+
+/** Records that this person used the app today (and, once, where they came from). */
+async function noteSeen(
+  supabase: ReturnType<typeof createServerClient<Database>>,
+  request: NextRequest,
+  response: NextResponse,
+) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (request.cookies.get(SEEN_COOKIE)?.value === today) return;
+  const platform = (request.headers.get("user-agent") ?? "").includes(APP_USER_AGENT_MARKER) ? "app" : "web";
+  const { error } = await supabase.rpc("touch_last_seen", {
+    p_platform: platform,
+    p_source: request.cookies.get(SOURCE_COOKIE)?.value,
+  });
+  if (error) return; // try again on the next page
+  response.cookies.set(SEEN_COOKIE, today, { maxAge: 2 * 86_400, path: "/", sameSite: "lax", httpOnly: true, secure: true });
+}
+
 function splitLocale(pathname: string): { locale: string; rest: string } {
   const segments = pathname.split("/");
   const maybeLocale = segments[1];
@@ -53,6 +86,10 @@ export async function updateSession(request: NextRequest, response: NextResponse
   const user = await sessionUser(supabase);
 
   const { locale, rest } = splitLocale(request.nextUrl.pathname);
+  if (!user && !request.cookies.has(SOURCE_COOKIE)) {
+    const source = landingSource(request, rest);
+    if (source) response.cookies.set(SOURCE_COOKIE, source, { maxAge: 30 * 86_400, path: "/", sameSite: "lax", httpOnly: true, secure: true });
+  }
   const isProtected = PROTECTED_PREFIXES.some((p) => rest.startsWith(p));
 
   // The app opens like an app: straight on sign-in, or Home -- never the
@@ -82,5 +119,6 @@ export async function updateSession(request: NextRequest, response: NextResponse
     }
   }
 
+  if (user) await noteSeen(supabase, request, response);
   return response;
 }
