@@ -96,7 +96,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             </span>
           </div>
 
-          <nav className="flex flex-col gap-0.5" aria-label={t("adminBadge")}>
+          <nav className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-1" aria-label={t("adminBadge")}>
             {items.map(({ href, label, Icon, count }) => {
               const active = isActive(pathname, href);
               return (
@@ -117,7 +117,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <NotificationBell variant="sidebar" />
           </nav>
 
-          <div className="mt-auto flex flex-col gap-3 px-3 pt-4">
+          <div className="mt-auto flex shrink-0 flex-col gap-3 px-3 pt-4">
             <div className="flex items-center gap-3">
               <ThemeSwitcher />
               <LocaleSwitcher />
