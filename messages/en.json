@@ -911,7 +911,8 @@
     "orderCardAccept": "Accept",
     "orderCardReject": "Reject",
     "orderCardDeclined": "You turned it down.",
-    "orderCardError": "Couldn't answer — open the order and try again."
+    "orderCardError": "Couldn't answer — open the order and try again.",
+    "receipt_sending": "Sending"
   },
   "Featured": {
     "title": "Get Verified",

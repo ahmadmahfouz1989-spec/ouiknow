@@ -21,6 +21,8 @@ export type ChatMessageData = {
   read_at?: string | null;
   /** Null until it reached the other person's app or website. */
   delivered_at?: string | null;
+  /** Shown the moment it's sent, before the server has it (a clock instead of ticks). */
+  pending?: boolean;
 };
 
 /** One message bubble, optionally preceded by a day divider and followed by its time. */
@@ -108,6 +110,16 @@ export default function ChatMessage({
 function Ticks({ message: m }: { message: ChatMessageData }) {
   const t = useTranslations("Matches");
   const state = m.read_at ? "read" : m.delivered_at ? "delivered" : "sent";
+  if (m.pending) {
+    return (
+      <span role="img" aria-label={t("receipt_sending")} title={t("receipt_sending")} className="text-muted">
+        <svg viewBox="0 0 12 12" className="h-[11px] w-[11px]" fill="none" aria-hidden>
+          <circle cx="6" cy="6" r="4.8" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M6 3.4V6l1.7 1.1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+        </svg>
+      </span>
+    );
+  }
   return (
     <span role="img" aria-label={t(`receipt_${state}`)} title={t(`receipt_${state}`)} className={state === "read" ? "text-read-tick" : "text-muted"}>
       {state === "sent" ? (

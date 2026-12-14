@@ -398,6 +398,16 @@ export default function ChatThread({
     setSendError(null);
     setDraft("");
     saveDraft(matchId, "");
+    // The bubble shows at once (with a clock), and becomes the real message
+    // when the server has it -- or goes, with the text back in the box.
+    const tempId = `pending-${Date.now()}`;
+    const me = userIdRef.current;
+    if (me) {
+      isNearBottomRef.current = true;
+      const temp: ChatMessageData = { id: tempId, sender_id: me, body, audio_path: null, audio_duration_seconds: null, created_at: new Date().toISOString(), pending: true };
+      setMessages((prev) => [...(prev ?? []), temp]);
+    }
+    const dropTemp = () => setMessages((prev) => (prev ?? []).filter((m) => m.id !== tempId));
     try {
       const res = await fetch(threadUrl, {
         method: "POST",
@@ -405,6 +415,7 @@ export default function ChatThread({
         body: JSON.stringify({ body }),
       });
       if (!res.ok) {
+        dropTemp();
         restoreDraft(body);
         setSendError(await refusalText(res, t("messageSendError")));
         return;
@@ -412,12 +423,13 @@ export default function ChatThread({
       const { message } = await res.json();
       isNearBottomRef.current = true;
       setMessages((prev) => {
-        const withoutOptimistic = prev ?? [];
-        if (withoutOptimistic.some((m) => m.id === message.id)) return withoutOptimistic;
-        return [...withoutOptimistic, message];
+        const rest = (prev ?? []).filter((m) => m.id !== tempId);
+        if (rest.some((m) => m.id === message.id)) return rest;
+        return [...rest, message];
       });
       onMessageRef.current?.(message);
     } catch {
+      dropTemp();
       restoreDraft(body);
       setSendError(t("messageSendError"));
     } finally {

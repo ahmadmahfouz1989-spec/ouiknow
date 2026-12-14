@@ -911,7 +911,8 @@
     "orderCardAccept": "قبول",
     "orderCardReject": "رفض",
     "orderCardDeclined": "رفضت الطلب.",
-    "orderCardError": "ما زبط — افتح الطلب وجرّب مرة تانية."
+    "orderCardError": "ما زبط — افتح الطلب وجرّب مرة تانية.",
+    "receipt_sending": "جارٍ الإرسال"
   },
   "Featured": {
     "title": "خود التوثيق",

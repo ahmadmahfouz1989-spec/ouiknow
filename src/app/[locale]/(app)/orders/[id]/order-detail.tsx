@@ -101,6 +101,9 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
   async function act(action: string, body: Record<string, unknown> = {}) {
     setBusy(true);
     setError(null);
+    // A cancel shows at once; it's put back if the server says no.
+    const before = order;
+    if (action === "cancel" && order) setOrder({ ...order, status: "cancelled" });
     const res = await request(`/api/errand-orders/${orderId}/${action}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -113,6 +116,7 @@ export default function OrderDetail({ orderId }: { orderId: string }) {
     setBusy(false);
     setConfirming(null);
     if (!res?.ok) {
+      if (action === "cancel") setOrder(before);
       setError(errorText(data));
       return false;
     }
