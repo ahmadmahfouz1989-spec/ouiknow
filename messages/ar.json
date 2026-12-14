@@ -2969,7 +2969,9 @@
     "shareToRider": "ابعتو لسائق",
     "shareToRiderHint": "نقّي سائق: بيوصلو لإلو وحدو، وبيطلع بالمحادثة معو ليقبل أو يرفض.",
     "shareClose": "سكّر",
-    "shareSend": "ابعت"
+    "shareSend": "ابعت",
+    "waitingLive": "بانتظار عروض السائقين…",
+    "waitingLeaveOk": "سنُعلمك فور وصول عرض، لذلك يمكنك مغادرة هذه الصفحة."
   },
   "PublicProfile": {
     "serviceIn": "{service} في {place}",

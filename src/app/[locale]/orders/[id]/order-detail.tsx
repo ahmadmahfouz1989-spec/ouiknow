@@ -470,6 +470,14 @@ function SeekerPart({ order, busy, act, confirmBox }: PartProps) {
         ) : offers.length === 0 ? (
           m ? (
             <div className="flex flex-col gap-1 text-sm text-muted">
+              {/* Something visibly still happening, and that they needn't stay. */}
+              <p className="flex items-center gap-2 font-semibold text-ink" role="status">
+                <span className="relative flex h-2.5 w-2.5" aria-hidden>
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-primary" />
+                </span>
+                {t("waitingLive")}
+              </p>
               <p>
                 {order.counts.waiting > 0
                   ? m.radiusKm !== null
@@ -480,6 +488,7 @@ function SeekerPart({ order, busy, act, confirmBox }: PartProps) {
               {waveLeft !== null && waveLeft > 0 && order.counts.waiting > 0 && (
                 <p>{t.rich("nextWaveIn", { time: () => <Countdown seconds={waveLeft} /> })}</p>
               )}
+              <p>{t("waitingLeaveOk")}</p>
             </div>
           ) : (
             <p className="text-sm text-muted">

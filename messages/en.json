@@ -2969,7 +2969,9 @@
     "shareToRider": "Send to a rider",
     "shareToRiderHint": "Pick a rider: it goes to them alone, and lands in your chat with them to accept or reject.",
     "shareClose": "Close",
-    "shareSend": "Send"
+    "shareSend": "Send",
+    "waitingLive": "Waiting for riders' offers…",
+    "waitingLeaveOk": "We'll let you know as soon as an offer comes in, so you can leave this page."
   },
   "PublicProfile": {
     "serviceIn": "{service} in {place}",

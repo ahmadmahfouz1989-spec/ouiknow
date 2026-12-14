@@ -399,23 +399,25 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
       </div>
 
       {step === 1 && (
-      <section className="flex flex-col gap-2" role="radiogroup" aria-label={t("service")}>
-        {ERRAND_SERVICES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            role="radio"
-            aria-checked={service === s}
-            onClick={() => setService(s)}
-            className={ui.card + " flex items-center gap-3 p-3 text-start transition" + (service === s ? " ring-2 ring-primary" : " hover:border-border-strong")}
-          >
-            <ErrandServiceIcon service={s} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="font-semibold text-ink">{ts(s)}</span>
-              <span className="text-sm text-muted">{ts(`${s}Seeker` as "deliverySeeker")}</span>
-            </span>
-          </button>
-        ))}
+      <section className="flex flex-col gap-2">
+        {/* Two across, so the box to describe it is on the first screen too; the
+            chosen one's line about it shows underneath. */}
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("service")}>
+          {ERRAND_SERVICES.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={service === s}
+              onClick={() => setService(s)}
+              className={ui.card + " flex min-h-14 items-center gap-2.5 p-2.5 text-start transition odd:last:col-span-2" + (service === s ? " ring-2 ring-primary" : " hover:border-border-strong")}
+            >
+              <ErrandServiceIcon service={s} />
+              <span className="min-w-0 text-sm font-semibold leading-tight text-ink">{ts(s)}</span>
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-muted">{ts(`${service}Seeker` as "deliverySeeker")}</p>
       </section>
       )}
 
