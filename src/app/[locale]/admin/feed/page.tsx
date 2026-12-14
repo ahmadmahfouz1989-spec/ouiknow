@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import FeedClient from "@/app/[locale]/feed/feed-client";
+import FeedClient from "@/app/[locale]/(app)/feed/feed-client";
 import AdminPageHeader from "@/components/admin/admin-page-header";
 import { SavedProfilesProvider } from "@/components/saved-profiles-provider";
 

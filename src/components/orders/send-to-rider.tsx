@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ui } from "@/lib/ui";
-import { Avatar } from "@/app/[locale]/feed/feed-shared";
+import { Avatar } from "@/app/[locale]/(app)/feed/feed-shared";
 
 type Rider = { profileId: string; name: string; photoUrl: string | null; rating: { average: number | null; count: number }; distanceKm: number | null };
 

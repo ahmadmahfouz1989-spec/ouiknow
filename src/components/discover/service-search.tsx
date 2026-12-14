@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ChevronIcon, SearchIcon } from "@/components/home-icons";
 import { normalizeServiceText as normalize } from "@/lib/service-text";
-import { Avatar } from "@/app/[locale]/feed/feed-shared";
+import { Avatar } from "@/app/[locale]/(app)/feed/feed-shared";
 import VerifiedCheck from "@/components/verified-check";
 import type { NameSuggestion } from "@/lib/search";
 

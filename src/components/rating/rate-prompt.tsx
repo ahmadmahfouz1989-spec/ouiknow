@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Avatar } from "@/app/[locale]/feed/feed-shared";
+import { Avatar } from "@/app/[locale]/(app)/feed/feed-shared";
 import { MATCHES_API } from "@/lib/matching/match-access";
 import { getJson, request } from "@/lib/request";
 import { ui } from "@/lib/ui";

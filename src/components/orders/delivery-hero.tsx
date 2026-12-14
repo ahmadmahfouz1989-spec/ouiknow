@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { ui } from "@/lib/ui";
 import CallButton from "@/components/calls/call-button";
 import RatingButton from "@/components/matches/rating-button";
-import { Avatar } from "@/app/[locale]/feed/feed-shared";
+import { Avatar } from "@/app/[locale]/(app)/feed/feed-shared";
 import type { OrderView } from "@/lib/errand-order-view";
 import { NEEDS_DROPOFF } from "@/lib/validation/errand-order";
 

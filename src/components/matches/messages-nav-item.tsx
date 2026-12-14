@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useActiveKey } from "@/components/shell/nav-active";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ChatIcon } from "@/components/nav-icons";
@@ -63,8 +64,9 @@ function useUnreadCount(signedIn: boolean) {
   return unreadCount;
 }
 
-export function MessagesSidebarItem({ active, signedIn = true }: { active: boolean; signedIn?: boolean }) {
+export function MessagesSidebarItem({ signedIn = true }: { signedIn?: boolean }) {
   const t = useTranslations("Nav");
+  const active = useActiveKey() === "messages";
   const unreadCount = useUnreadCount(signedIn);
 
   return (
@@ -87,8 +89,9 @@ export function MessagesSidebarItem({ active, signedIn = true }: { active: boole
   );
 }
 
-export function MessagesTabItem({ active, signedIn = true }: { active: boolean; signedIn?: boolean }) {
+export function MessagesTabItem({ signedIn = true }: { signedIn?: boolean }) {
   const t = useTranslations("Nav");
+  const active = useActiveKey() === "messages";
   const unreadCount = useUnreadCount(signedIn);
 
   return (

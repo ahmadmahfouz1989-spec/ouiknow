@@ -33,6 +33,8 @@ import HelpButton, { HelpIcon } from "@/components/tour/help-button";
 import { useNotifications } from "@/components/notifications/notifications-provider";
 import { BackArrow, useGoBack } from "@/components/back-button";
 import { isTabRoot, useDrawerSwipe } from "./drawer-swipe";
+import { activeKeyOf } from "@/lib/active-nav";
+import { isCategorySlug } from "@/lib/category-slugs";
 
 export type ShellService = { slug: string; icon: string; label: string };
 export type ShellMe = {
@@ -435,18 +437,20 @@ function NotificationsHeaderLink() {
  * service on Profile changes it without a reload.
  */
 export function MatchesTabItem({
-  href,
+  href: fallback,
   slugs,
-  active,
   className,
 }: {
   href: string;
   slugs: string[];
-  active: boolean;
   className: string;
 }) {
   const t = useTranslations("Nav");
   const router = useRouter();
+  // Lit on the services hub and in any service; inside one of yours, it's that one.
+  const current = activeKeyOf(usePathname());
+  const active = current === "categories" || isCategorySlug(current);
+  const href = slugs.includes(current) ? `/categories/${current}/dashboard` : fallback;
   return (
     <Link
       href={href}
