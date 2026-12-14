@@ -36,7 +36,7 @@
     "beauty": "Beauty & Wellness",
     "car": "Car Services",
     "orders": "Orders",
-    "activity": "Activity",
+    "activity": "My orders",
     "legal": "Legal Services",
     "engineering": "Engineering & Architecture",
     "medical": "Medical & Healthcare",
@@ -1513,8 +1513,8 @@
     "myRequestsHint": "What you posted on Home, and the replies",
     "saved": "Saved",
     "savedHint": "People you saved",
-    "settings": "Settings & Help",
-    "settingsHint": "Language, help",
+    "settings": "Settings",
+    "settingsHint": "Language, account, notifications",
     "postRequest": "Post on Home",
     "postRequestHint": "Need a service? Tell us what you're looking for!",
     "contactWhatsapp": "Contact us on WhatsApp",
@@ -1546,7 +1546,7 @@
     "placeholder": "What do you need? e.g. A math tutor for my son in Hazmieh, twice a week"
   },
   "Settings": {
-    "title": "Settings & Help",
+    "title": "Settings",
     "appearance": "Appearance and language",
     "help": "Help",
     "helpBody": "A question, a problem, or an idea? Write to us, a person answers.",
@@ -2613,7 +2613,7 @@
     }
   },
   "Orders": {
-    "title": "Activity",
+    "title": "My orders",
     "subtitle": "Your orders, repair quotes and requests.",
     "newOrder": "Delivery or errand",
     "newOrderButton": "New order",
@@ -3831,7 +3831,7 @@
     "hints": {
       "delivery": {
         "title": "Send anything across town",
-        "body": "Tap Delivery to ask a nearby rider to pick something up for you."
+        "body": "Tap here to ask a nearby rider to pick something up and bring it to you."
       },
       "what": {
         "title": "What should the rider do?",

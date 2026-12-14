@@ -20,8 +20,6 @@ const LOOKS: Record<HomeSlide["key"], { card: string; text: string; sub: string;
   earn: { card: "bg-secondary", text: "text-white", sub: "text-white/80", button: "bg-white text-secondary", badge: "bg-white/15 text-white", Icon: ProviderIcon },
 };
 
-const EVERY_MS = 5000;
-
 /** Scrolls the track itself (never the page) to card `i`; Arabic scrolls the other way. */
 function scrollToCard(el: HTMLElement, i: number) {
   const rtl = getComputedStyle(el).direction === "rtl";
@@ -31,12 +29,12 @@ function scrollToCard(el: HTMLElement, i: number) {
 /**
  * The swipeable cards at the top of Home: Delivery first (what people need
  * most days), then a nanny tonight, then earning with your skills. They
- * move on by themselves until someone touches them.
+ * only move when someone swipes or taps a dot: a card that changed by
+ * itself was gone before people finished reading it (or tapped it).
  */
 export default function HomeSlides({ slides }: { slides: HomeSlide[] }) {
   const track = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
-  const [touched, setTouched] = useState(false);
 
   // Which card is showing, from the scroll position.
   useEffect(() => {
@@ -50,21 +48,7 @@ export default function HomeSlides({ slides }: { slides: HomeSlide[] }) {
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
 
-  useEffect(() => {
-    if (touched || slides.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => {
-      const el = track.current;
-      // Held still while the guided tour points at the Delivery card.
-      if (!el || document.hidden || document.documentElement.hasAttribute("data-tour-active")) return;
-      const next = (Math.round(Math.abs(el.scrollLeft) / (el.clientWidth || 1)) + 1) % slides.length;
-      scrollToCard(el, next);
-    }, EVERY_MS);
-    return () => clearInterval(timer);
-  }, [touched, slides.length]);
-
   const go = (i: number) => {
-    setTouched(true);
     if (track.current) scrollToCard(track.current, i);
   };
 
@@ -72,7 +56,6 @@ export default function HomeSlides({ slides }: { slides: HomeSlide[] }) {
     <section aria-roledescription="carousel" className="-mx-4 sm:mx-0">
       <ul
         ref={track}
-        onPointerDown={() => setTouched(true)}
         className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map((s, i) => {

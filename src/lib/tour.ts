@@ -23,11 +23,12 @@ export type TourStep = { path: RegExp; hints: TourHint[] };
 export const TOUR_STEPS: TourStep[] = [
   // 1. Find Delivery: on the welcome screen's services, or Home's top card.
   { path: /^\/(welcome|feed)(\/|$)/, hints: [{ target: "delivery", key: "delivery", action: true }] },
-  // 2-4. The order form's own three parts: what, where, then send.
+  // 2-4. The order form's own three parts: what, where, then send. The
+  // pickup and drop-off hints sit above their heading, clear of the search box.
   { path: /^\/orders\/new/, hints: [{ target: "what", key: "what" }, { target: "form-next", key: "formNext", action: true, place: "above" }] },
   {
     path: /^\/orders\/new/,
-    hints: [{ target: "pickup", key: "pickup" }, { target: "dropoff", key: "dropoff" }, { target: "form-next", key: "formNext", action: true, place: "above" }],
+    hints: [{ target: "pickup", key: "pickup", place: "above" }, { target: "dropoff", key: "dropoff", place: "above" }, { target: "form-next", key: "formNext", action: true, place: "above" }],
   },
   { path: /^\/orders\/new/, hints: [{ target: "send", key: "send", action: true, place: "above" }] },
   // 5. The order page: how offers arrive, and where help is.
