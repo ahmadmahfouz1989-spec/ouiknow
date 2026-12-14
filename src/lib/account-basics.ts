@@ -13,7 +13,10 @@ export type AccountBasics = {
   contactPhone: string | null;
   nationality: string | null;
   photoUrl: string | null;
+  /** Everything a provider gives: name, phone and nationality. */
   complete: boolean;
+  /** Enough to ask for a service: name and phone (nationality is optional for customers). */
+  customerReady: boolean;
 };
 
 export async function accountBasics(db: Admin, userId: string): Promise<AccountBasics> {
@@ -21,7 +24,7 @@ export async function accountBasics(db: Admin, userId: string): Promise<AccountB
   const fullName = data?.full_name?.trim() || null;
   const contactPhone = data?.contact_phone?.trim() || data?.phone?.trim() || null;
   const nationality = data?.nationality || null;
-  return { fullName, contactPhone, nationality, photoUrl: data?.photo_url ?? null, complete: !!(fullName && contactPhone && nationality) };
+  return { fullName, contactPhone, nationality, photoUrl: data?.photo_url ?? null, complete: !!(fullName && contactPhone && nationality), customerReady: !!(fullName && contactPhone) };
 }
 
 /** Where to send someone who hasn't given their basics yet, coming back to `next`. */

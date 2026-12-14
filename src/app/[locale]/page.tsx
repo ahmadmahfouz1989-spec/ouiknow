@@ -22,14 +22,14 @@ const SUPPORT_INSTAGRAM =
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
 
-  // The app opens straight on sign-in (or your dashboard), like an app --
+  // The app opens on Home, or the services for a visitor, like an app --
   // the marketing page is for browsers.
   if (await isNativeAppRequest()) {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    redirect({ href: user ? "/feed" : "/login", locale });
+    redirect({ href: user ? "/feed" : "/categories", locale });
   }
 
   const t = await getTranslations("Home");

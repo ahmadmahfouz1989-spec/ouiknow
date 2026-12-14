@@ -16,7 +16,18 @@ import { track } from "@/lib/track";
 type Field = "fullName" | "contactPhone" | "nationality" | "photoUrl";
 
 /** Name, phone, nationality and an optional photo: asked once, used by every service. */
-export default function AboutYouForm({ initial, next, askInvite = false }: { initial: AccountBasics; next: string; askInvite?: boolean }) {
+export default function AboutYouForm({
+  initial,
+  next,
+  askInvite = false,
+  nationalityOptional = false,
+}: {
+  initial: AccountBasics;
+  next: string;
+  askInvite?: boolean;
+  /** Customers needn't say; providers do. */
+  nationalityOptional?: boolean;
+}) {
   const t = useTranslations("AboutYou");
   const tp = useTranslations("Points");
   const [inviteCode, setInviteCode] = useState("");
@@ -60,12 +71,12 @@ export default function AboutYouForm({ initial, next, askInvite = false }: { ini
     setError(null);
     if (fullName.trim().length < 2) return setError({ field: "fullName", text: t("nameMissing") });
     if (!isPhoneNumber(contactPhone)) return setError({ field: "contactPhone", text: t("phoneMissing") });
-    if (!nationality) return setError({ field: "nationality", text: t("nationalityMissing") });
+    if (!nationality && !nationalityOptional) return setError({ field: "nationality", text: t("nationalityMissing") });
     setSaving(true);
     const res = await request("/api/account/basics", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fullName: fullName.trim(), contactPhone: contactPhone.trim(), nationality, photoUrl }),
+      body: JSON.stringify({ fullName: fullName.trim(), contactPhone: contactPhone.trim(), nationality: nationality || null, photoUrl }),
     });
     const body = await res?.json().catch(() => null);
     setSaving(false);
@@ -163,6 +174,7 @@ export default function AboutYouForm({ initial, next, askInvite = false }: { ini
       <div className="flex flex-col gap-1.5">
         <span className={ui.label} id="about-nationality-label">
           {t("nationality")}
+          {nationalityOptional && <span className="font-normal text-muted"> ({t("optional")})</span>}
         </span>
         <div aria-labelledby="about-nationality-label">
           <NationalitySelect value={nationality} onChange={setNationality} />

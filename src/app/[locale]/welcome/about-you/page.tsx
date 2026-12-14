@@ -34,7 +34,12 @@ export default async function AboutYouPage({
   return (
     <AppShell active="profile">
       <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10">
-        <AboutYouForm initial={basics} next={safeReturnPath(next ?? null) ?? "/welcome"} askInvite={askInvite} />
+        <AboutYouForm
+          initial={basics}
+          next={safeReturnPath(next ?? null) ?? "/welcome"}
+          askInvite={askInvite}
+          nationalityOptional={!!next && next.includes("role=seeker")}
+        />
       </div>
     </AppShell>
   );

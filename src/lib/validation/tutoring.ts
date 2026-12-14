@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { budgetSchema, rateSchema } from "@/lib/validation/rate";
 import { areaFields, coverageFields } from "@/lib/validation/area";
-import { DAYS, nationality } from "@/lib/validation/profile";
+import { DAYS, nationality, optionalNationality } from "@/lib/validation/profile";
 
 // Same split as nursing.ts: generic_profiles only has top-level
 // `full_name` / `location_id` columns -- everything else lives in
@@ -66,7 +66,7 @@ export const tutoringSeekerSchema = z.object({
   locationId,
   locationDetail: z.string().trim().max(120, "That's too long").default(""),
   ...areaFields,
-  nationality,
+  nationality: optionalNationality,
   subjectsNeeded: z.array(z.enum(SUBJECTS)).min(1, "Pick at least one subject"),
   gradeLevel: z.enum(GRADE_LEVELS, "Select a grade level"),
   format: z.enum(TUTORING_FORMATS),

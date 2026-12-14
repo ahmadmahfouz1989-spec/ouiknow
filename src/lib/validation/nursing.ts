@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { budgetSchema, rateSchema } from "@/lib/validation/rate";
 import { areaFields, coverageFields } from "@/lib/validation/area";
-import { DAYS, nationality } from "@/lib/validation/profile";
+import { DAYS, nationality, optionalNationality } from "@/lib/validation/profile";
 
 export const GENDERS = ["female", "male"] as const;
 export const GENDER_PREFERENCES = ["any", "female", "male"] as const;
@@ -74,7 +74,7 @@ export const nursingSeekerSchema = z.object({
   locationId,
   locationDetail: z.string().trim().max(120, "That's too long").default(""),
   ...areaFields,
-  nationality,
+  nationality: optionalNationality,
   scheduleType: z.enum(["full_time", "part_time", "either"]),
   neededDays: z.array(z.enum(DAYS)).default([]),
   liveArrangement: z.enum(["live_in", "live_out", "either"]),

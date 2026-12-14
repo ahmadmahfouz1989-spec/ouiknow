@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { budgetSchema, rateSchema } from "@/lib/validation/rate";
 import { areaFields, coverageFields } from "@/lib/validation/area";
-import { AGE_GROUPS, DAYS, nationality } from "@/lib/validation/profile";
+import { AGE_GROUPS, DAYS, nationality, optionalNationality } from "@/lib/validation/profile";
 
 // Nanny's seeker (parent) and provider (nanny) profiles, stored like every
 // other category's: full_name/location_id as columns, the photo in
@@ -23,7 +23,7 @@ export const nannySeekerSchema = z.object({
   locationId,
   locationDetail: z.string().trim().max(120).default(""),
   ...areaFields,
-  nationality,
+  nationality: optionalNationality,
   numChildren: z.number().int().min(1).max(10),
   childrenAgeRanges: z.array(z.enum(AGE_GROUPS)).min(1),
   scheduleType: z.enum(["full_time", "part_time", "either"]),

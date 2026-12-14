@@ -39,6 +39,8 @@ export const NATIONALITIES = [
 // enum. Shared across every category's schemas since they all reuse the
 // same NationalitySelect component.
 export const nationality = z.enum(NATIONALITIES, "Select a nationality");
+/** For customers, who needn't say: empty or missing is fine. */
+export const optionalNationality = z.preprocess((v) => (v === "" || v === null ? undefined : v), nationality.optional());
 
 const uuid = z.string().uuid();
 // A bare `uuid` here reports Zod's generic "expected string, received null"
@@ -57,7 +59,7 @@ export const parentProfileSchema = z.object({
   profilePhotoUrl: z.string().url().optional(),
   locationId,
   locationDetail: z.string().trim().max(120).default(""),
-  nationality,
+  nationality: optionalNationality,
   numChildren: z.number().int().min(1).max(10),
   childrenAgeRanges: z.array(z.enum(AGE_GROUPS)).min(1),
   scheduleType: z.enum(["full_time", "part_time", "either"]),

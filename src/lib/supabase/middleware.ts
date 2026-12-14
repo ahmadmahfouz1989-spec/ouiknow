@@ -92,10 +92,12 @@ export async function updateSession(request: NextRequest, response: NextResponse
   }
   const isProtected = PROTECTED_PREFIXES.some((p) => rest.startsWith(p));
 
-  // The app opens like an app: straight on sign-in, or Home -- never the
-  // marketing page, and decided here so nothing else flashes first.
+  // The app opens like an app: Home, or for someone without an account the
+  // services and the people offering them (open to visitors) -- never the
+  // marketing page, and decided here so nothing else flashes first. Signing
+  // up comes when they act: message, save, request.
   if (rest === "/" && (request.headers.get("user-agent") ?? "").includes(APP_USER_AGENT_MARKER)) {
-    return NextResponse.redirect(new URL(`/${locale}/${user ? "feed" : "login"}`, request.url));
+    return NextResponse.redirect(new URL(`/${locale}/${user ? "feed" : "categories"}`, request.url));
   }
 
   if (isProtected && !user) {

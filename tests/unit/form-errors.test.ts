@@ -25,7 +25,8 @@ describe("fieldErrorsFor", () => {
     expect(errors.locationDetail).toBeUndefined();
     expect(errors.desiredStartDate).toBe("errorRequired");
     expect(errors.locationId).toBe("errorChoose");
-    expect(errors.nationality).toBe("errorChoose");
+    // Customers needn't give a nationality.
+    expect(errors.nationality).toBeUndefined();
     expect(errors.scheduleType).toBe("errorChoose");
     expect(errors.liveArrangement).toBe("errorChoose");
     expect(errors.childrenAgeRanges).toBe("errorPickOne");

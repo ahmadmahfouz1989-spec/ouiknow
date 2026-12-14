@@ -1,6 +1,4 @@
 import { getTranslations } from "next-intl/server";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { accountBasics, aboutYouHref } from "@/lib/account-basics";
 import { redirect } from "@/i18n/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
 import { getCategories } from "@/lib/categories";
@@ -24,11 +22,10 @@ export default async function WelcomePage({ params, searchParams }: { params: Pr
     redirect({ href: "/login", locale });
     return;
   }
-  // First the basics, asked once for every service.
-  if (!(await accountBasics(createAdminClient(), user.id)).complete) {
-    redirect({ href: aboutYouHref(adding ? "/welcome?add=1" : "/welcome"), locale });
-    return;
-  }
+  // No "About you" here: people first say what they came for, and are asked
+  // only what that needs (a name for a delivery; name and phone to ask for a
+  // service; nationality too to offer one). Asking everything up front lost
+  // four in ten new accounts before they'd seen anything.
   const { count } = await supabase
     .from("generic_profiles")
     .select("id", { count: "exact", head: true })

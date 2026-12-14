@@ -19,7 +19,8 @@ const bodySchema = z.object({
     .max(30)
     .transform(westernDigits)
     .refine(isPhoneNumber, "Enter a phone number"),
-  nationality: z.enum(NATIONALITIES, "Choose your nationality"),
+  // Optional: customers may leave it out; provider forms ask for it first (the gate needs `complete`).
+  nationality: z.enum(NATIONALITIES, "Choose your nationality").nullable().optional(),
   photoUrl: z.string().url().max(500).nullable().optional(),
 });
 
@@ -55,7 +56,7 @@ export async function PUT(request: Request) {
   const { data: old } = await db.from("users").select("photo_url").eq("id", user.id).single();
   const { error } = await db
     .from("users")
-    .update({ full_name: v.fullName, contact_phone: v.contactPhone, nationality: v.nationality, ...(v.photoUrl !== undefined ? { photo_url: v.photoUrl } : {}) })
+    .update({ full_name: v.fullName, contact_phone: v.contactPhone, ...(v.nationality ? { nationality: v.nationality } : {}), ...(v.photoUrl !== undefined ? { photo_url: v.photoUrl } : {}) })
     .eq("id", user.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
@@ -65,7 +66,7 @@ export async function PUT(request: Request) {
     .select("id, role, status, moderation_status, attributes, profile_photo_url, categories(slug, name_en, name_ar)")
     .eq("user_id", user.id);
   for (const p of profiles ?? []) {
-    const attributes = { ...((p.attributes ?? {}) as Record<string, unknown>), nationality: v.nationality };
+    const attributes = { ...((p.attributes ?? {}) as Record<string, unknown>), ...(v.nationality ? { nationality: v.nationality } : {}) };
     await db
       .from("generic_profiles")
       .update({ attributes: attributes as never, ...(v.photoUrl !== undefined ? { profile_photo_url: v.photoUrl } : {}) })
@@ -80,8 +81,9 @@ export async function PUT(request: Request) {
     await notifyAdminsOfPendingReview(v.fullName, `${live.categories.slug}_provider`, live.categories, "provider", { edited: true });
   }
   // Name, phone and nationality filled in for the first time: a finished profile, for Meta's ads.
-  if (!before.complete) {
+  const after = await accountBasics(db, user.id);
+  if (!before.complete && after.complete) {
     await reportMetaEvent("ProfileCompleted", { user: { id: user.id, email: user.email, phone: v.contactPhone, fullName: v.fullName } });
   }
-  return NextResponse.json({ basics: await accountBasics(db, user.id) });
+  return NextResponse.json({ basics: after });
 }

@@ -39,7 +39,8 @@ export default async function CategoryOnboardingPage({
 
   // Name, phone, nationality and photo are asked once ("About you"), not here.
   const basics = await accountBasics(createAdminClient(), user!.id);
-  if (!basics.complete) {
+  // Customers need only a name and phone; providers also their nationality.
+  if (!(role === "seeker" ? basics.customerReady : basics.complete)) {
     redirect({ href: aboutYouHref(`/categories/${slug}/onboarding${role ? `?role=${role}` : ""}`), locale });
     return;
   }
