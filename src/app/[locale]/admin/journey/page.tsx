@@ -19,12 +19,13 @@ import {
   type Stage,
 } from "@/lib/journey";
 import { MESSAGE_PRESETS } from "@/lib/journey-templates";
+import type { VisitorSummary } from "@/app/api/admin/journey/route";
 import UserJourneyPanel, { ContactButtons, stageTone } from "./user-panel";
 
 export type Row = JourneyRow & { stage: Stage };
 export type Admin = { id: string; name: string };
 
-type Data = { me: string; users: Row[]; admins: Admin[]; settings: { reminders_enabled: boolean; weekly_email: boolean } };
+type Data = { me: string; users: Row[]; admins: Admin[]; settings: { reminders_enabled: boolean; weekly_email: boolean }; visitors?: VisitorSummary };
 
 // A funnel bar picked: the people who reached that step and went no further.
 type StepFilter = { track: "provider" | "customer"; index: number } | null;
@@ -69,6 +70,23 @@ export default function AdminJourneyPage() {
 
   const funnel = useMemo(() => funnels(rows, now), [rows, now]);
   const tour = useMemo(() => tourSummary(rows), [rows]);
+  // Which side people picked: a provider profile, a customer request, both, or neither yet.
+  const sides = useMemo(() => {
+    const out = { provider: 0, customer: 0, both: 0, none: 0 };
+    for (const r of rows) {
+      const p = r.profiles.some((x) => x.role === "provider");
+      const c = r.profiles.some((x) => x.role === "seeker");
+      out[p && c ? "both" : p ? "provider" : c ? "customer" : "none"] += 1;
+    }
+    return out;
+  }, [rows]);
+  // Sign-ups by where they came from (first visit's source), over the same window as Visitors.
+  const signupSources = useMemo(() => {
+    const since = now - (data?.visitors?.days ?? 30) * 86_400_000;
+    const counts = new Map<string, number>();
+    for (const r of rows) if (Date.parse(r.created_at) >= since) counts.set(r.source ?? "direct", (counts.get(r.source ?? "direct") ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1]);
+  }, [rows, now, data?.visitors?.days]);
   const listCounts = useMemo(() => new Map(LISTS.map((l) => [l, rows.filter((r) => inList(r, l, me, now)).length])), [rows, me, now]);
 
   const visible = useMemo(() => {
@@ -201,6 +219,74 @@ export default function AdminJourneyPage() {
 
       {data && (
         <>
+          <section className={ui.card + " p-5 mb-4"}>
+            <h2 className="font-semibold mb-1">{t("sidesTitle")}</h2>
+            <p className="text-xs text-muted mb-3">{t("sidesHint")}</p>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
+              {(
+                [
+                  [t("sidesAll"), rows.length],
+                  [t("sidesProvider"), sides.provider],
+                  [t("sidesCustomer"), sides.customer],
+                  [t("sidesBoth"), sides.both],
+                  [t("sidesNone"), sides.none],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="rounded-xl bg-surface-sunken p-3">
+                  <p className="text-xl font-semibold tabular-nums">{value}</p>
+                  <p className="text-xs text-muted">{label}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {data.visitors && (
+            <section className={ui.card + " p-5 mb-4"}>
+              <h2 className="font-semibold mb-1">{t("visitorsTitle", { days: data.visitors.days })}</h2>
+              <p className="text-xs text-muted mb-3">{t("visitorsHint")}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                {(
+                  [
+                    [t("visitorsOpened"), data.visitors.opened],
+                    [t("visitorsNoAccount"), data.visitors.opened - data.visitors.signedIn],
+                    [t("visitorsSignedIn"), data.visitors.signedIn],
+                    [t("visitorsAppWeb"), `${data.visitors.app} / ${data.visitors.web}`],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="rounded-xl bg-surface-sunken p-3">
+                    <p className="text-xl font-semibold tabular-nums">{value}</p>
+                    <p className="text-xs text-muted">{label}</p>
+                  </div>
+                ))}
+              </div>
+              {data.visitors.bySource.length > 0 && (
+                <table className="mt-4 w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-muted">
+                      <th className="text-start font-medium py-1">{t("source")}</th>
+                      <th className="text-end font-medium py-1">{t("visitorsOpened")}</th>
+                      <th className="text-end font-medium py-1">{t("visitorsSignedIn")}</th>
+                      <th className="text-end font-medium py-1">{t("signups")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {[...new Set([...data.visitors.bySource.map((x) => x.source), ...signupSources.map(([s]) => s)])].map((source) => {
+                      const v = data.visitors!.bySource.find((x) => x.source === source);
+                      return (
+                        <tr key={source}>
+                          <td className="py-1.5">{source}</td>
+                          <td className="py-1.5 text-end tabular-nums">{v?.opened ?? 0}</td>
+                          <td className="py-1.5 text-end tabular-nums">{v?.signedIn ?? 0}</td>
+                          <td className="py-1.5 text-end tabular-nums">{signupSources.find(([s]) => s === source)?.[1] ?? 0}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </section>
+          )}
+
           <div className="grid gap-4 lg:grid-cols-2 mb-6">
             {(["provider", "customer"] as const).map((track) => (
               <section key={track} className={ui.card + " p-5"}>

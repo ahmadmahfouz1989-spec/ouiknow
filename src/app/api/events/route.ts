@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,9 +24,16 @@ export async function POST(request: Request) {
 
   const user = await sessionUser(await createClient());
   const platform = (request.headers.get("user-agent") ?? "").includes(APP_USER_AGENT_MARKER) ? "app" : "web";
+  // A first open that arrived through a redirect (the short /delivery link)
+  // lost its tags on the way: the source cookie set on arrival still has it.
+  const props = { ...parsed.data.props };
+  if (parsed.data.name === "app_first_open" && !props.source) {
+    const cookie = (await cookies()).get("ok_src")?.value;
+    if (cookie) props.source = cookie.slice(0, 60);
+  }
   const { error } = await createAdminClient()
     .from("app_events")
-    .insert({ name: parsed.data.name, props: parsed.data.props, anon_id: parsed.data.anonId ?? null, user_id: user?.id ?? null, platform });
+    .insert({ name: parsed.data.name, props, anon_id: parsed.data.anonId ?? null, user_id: user?.id ?? null, platform });
   if (error) return NextResponse.json({ error: "save_failed" }, { status: 500 });
   return new NextResponse(null, { status: 204 });
 }

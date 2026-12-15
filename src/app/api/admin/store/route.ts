@@ -10,8 +10,8 @@ export async function GET() {
   if (!(await requireAdmin(supabase))) return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   const db = createAdminClient();
   const [{ data: orders }, { data: products }, { data: sections }, { data: settings }] = await Promise.all([
-    db.from("store_orders").select("*, store_order_items(name_en, name_ar, quantity, unit_price_usd), errand_orders(status, number)").order("created_at", { ascending: false }).limit(100),
-    db.from("store_products").select("*").order("sort_order").order("created_at"),
+    db.from("store_orders").select("*, store_order_items(name_en, name_ar, variant_en, variant_ar, quantity, unit_price_usd), errand_orders(status, number)").order("created_at", { ascending: false }).limit(100),
+    db.from("store_products").select("*, store_variants(*)").order("sort_order").order("created_at"),
     db.from("store_sections").select("*").order("sort_order"),
     db.from("store_settings").select("*").eq("id", true).single(),
   ]);
@@ -21,6 +21,7 @@ export async function GET() {
 const money = z.number().min(0).max(100000);
 const settingsSchema = z.object({
   open: z.boolean(),
+  inNav: z.boolean().optional(),
   deliveryFeeUsd: money,
   freeDeliveryOverUsd: money.nullable(),
   riderFeeUsd: z.number().min(0.5).max(1000),
@@ -42,6 +43,7 @@ export async function PATCH(request: Request) {
     .from("store_settings")
     .update({
       open: v.open,
+      ...(v.inNav === undefined ? {} : { in_nav: v.inNav }),
       delivery_fee_usd: v.deliveryFeeUsd,
       free_delivery_over_usd: v.freeDeliveryOverUsd,
       rider_fee_usd: v.riderFeeUsd,

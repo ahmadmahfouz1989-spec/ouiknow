@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/admin/auth";
-import { productSchema, productRow } from "@/lib/validation/store";
+import { productSchema, productRow, saveVariants } from "@/lib/validation/store";
 
 /** Edits a product: details, price, stock, photos, and live / hidden. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,10 +14,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const issue = parsed.error.issues[0];
     return NextResponse.json({ error: issue?.message ?? "Check the product", field: issue?.path[0] }, { status: 400 });
   }
-  const { error } = await createAdminClient()
+  const db = createAdminClient();
+  const { error } = await db
     .from("store_products")
     .update({ ...productRow(parsed.data), updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  const variantError = await saveVariants(db, id, parsed.data.variants);
+  if (variantError) return NextResponse.json({ error: variantError }, { status: 400 });
   return NextResponse.json({ ok: true });
 }

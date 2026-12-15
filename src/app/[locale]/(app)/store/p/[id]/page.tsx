@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import BackButton from "@/components/back-button";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { loadCatalog } from "@/lib/store";
+import { isSoldOut, loadCatalog, type CatalogProduct } from "@/lib/store";
 import ProductView from "./product-view";
 
 async function find(id: string) {
@@ -10,6 +10,13 @@ async function find(id: string) {
   const catalog = await loadCatalog(createAdminClient());
   const product = catalog.products.find((p) => p.id === id);
   return product ? { catalog, product } : null;
+}
+
+/** Up to six others from the same section (in stock first), topped up from the rest of the store. */
+function similarTo(p: CatalogProduct, all: CatalogProduct[]): CatalogProduct[] {
+  const others = all.filter((x) => x.id !== p.id);
+  const rank = (x: CatalogProduct) => (x.sectionId === p.sectionId ? 0 : 2) + (isSoldOut(x) ? 1 : 0);
+  return others.sort((a, b) => rank(a) - rank(b)).slice(0, 6);
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string; id: string }> }): Promise<Metadata> {
@@ -29,7 +36,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     <>
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
         <BackButton />
-        <ProductView product={found.product} open={found.catalog.open} />
+        <ProductView product={found.product} open={found.catalog.open} similar={similarTo(found.product, found.catalog.products)} />
       </div>
     </>
   );

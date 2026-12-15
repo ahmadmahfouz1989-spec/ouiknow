@@ -9,7 +9,7 @@ import { MAX_CART_LINES, MAX_QUANTITY, placeStoreOrder } from "@/lib/store";
 import { notifyAdminsOfStoreOrder } from "@/lib/admin/store-notify";
 
 const bodySchema = z.object({
-  lines: z.array(z.object({ productId: z.string().uuid(), quantity: z.number().int().min(1).max(MAX_QUANTITY) })).min(1).max(MAX_CART_LINES),
+  lines: z.array(z.object({ productId: z.string().uuid(), variantId: z.string().uuid().nullable().optional(), quantity: z.number().int().min(1).max(MAX_QUANTITY) })).min(1).max(MAX_CART_LINES),
   dropoffDistrictId: z.string().uuid(),
   dropoffAreaId: z.string().uuid().nullable().optional(),
   dropoffAddress: z.string().trim().min(3).max(300),

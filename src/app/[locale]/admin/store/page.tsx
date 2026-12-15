@@ -11,7 +11,7 @@ import { getJson, request } from "@/lib/request";
 import { shrinkImage } from "@/lib/shrink-image";
 import { ui } from "@/lib/ui";
 
-type Item = { name_en: string; name_ar: string; quantity: number; unit_price_usd: number };
+type Item = { name_en: string; name_ar: string; variant_en: string | null; variant_ar: string | null; quantity: number; unit_price_usd: number };
 type Order = {
   id: string;
   number: number;
@@ -40,10 +40,15 @@ type Product = {
   stock: number | null;
   status: "draft" | "live" | "hidden";
   sort_order: number;
+  best_seller: boolean;
+  store_variants: Variant[];
 };
+type Variant = { color_en: string | null; color_ar: string | null; color_hex: string | null; photo_url: string | null; size: string | null; stock: number | null; sort_order: number };
+type Color = { nameEn: string; nameAr: string; hex: string; photoUrl: string | null };
 type Section = { id: string; name_en: string; name_ar: string };
 type Settings = {
   open: boolean;
+  in_nav: boolean;
   delivery_fee_usd: number;
   free_delivery_over_usd: number | null;
   rider_fee_usd: number;
@@ -136,6 +141,7 @@ function Orders({ orders, reload }: { orders: Order[]; reload: () => void }) {
               {o.store_order_items.map((i, n) => (
                 <li key={n}>
                   {i.quantity} × {locale === "ar" ? i.name_ar : i.name_en}
+                  {i.variant_en && <span className="font-medium"> · {locale === "ar" ? (i.variant_ar ?? i.variant_en) : i.variant_en}</span>}
                 </li>
               ))}
             </ul>
@@ -189,7 +195,27 @@ const emptyProduct = (): Omit<Product, "id"> => ({
   stock: null,
   status: "draft",
   sort_order: 0,
+  best_seller: false,
+  store_variants: [],
 });
+
+const optionKey = (color: string | null, size: string | null) => `${color ?? ""}|${size ?? ""}`;
+const CLOTHES_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
+const SHOE_SIZES = ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
+
+/** A product's options as the editor holds them: colors, sizes, and the stock of each combination. */
+function optionsOf(variants: Variant[]) {
+  const sortedVariants = [...variants].sort((a, b) => a.sort_order - b.sort_order);
+  const colors: Color[] = [];
+  const sizes: string[] = [];
+  const stock: Record<string, string> = {};
+  for (const v of sortedVariants) {
+    if (v.color_en && !colors.some((c) => c.nameEn === v.color_en)) colors.push({ nameEn: v.color_en, nameAr: v.color_ar ?? "", hex: v.color_hex ?? "#000000", photoUrl: v.photo_url });
+    if (v.size && !sizes.includes(v.size)) sizes.push(v.size);
+    stock[optionKey(v.color_en, v.size)] = v.stock === null ? "" : String(v.stock);
+  }
+  return { colors, sizes, stock };
+}
 
 function Products({ data, reload }: { data: Data; reload: () => void }) {
   const t = useTranslations("AdminStore");
@@ -222,7 +248,15 @@ function Products({ data, reload }: { data: Data; reload: () => void }) {
             <div className="min-w-0 flex-1">
               <p className="truncate font-medium">{locale === "ar" ? p.name_ar : p.name_en}</p>
               <p className="text-xs text-muted">
-                {usd(Number(p.price_usd))} · {p.stock === null ? t("stockUnlimited") : t("stockLeft", { count: p.stock })} · {t(`status_${p.status}`)}
+                {usd(Number(p.price_usd))} ·{" "}
+                {p.store_variants.length
+                  ? p.store_variants.some((v) => v.stock === null)
+                    ? t("stockUnlimited")
+                    : t("stockOptions", { count: p.store_variants.reduce((n, v) => n + (v.stock ?? 0), 0) })
+                  : p.stock === null
+                    ? t("stockUnlimited")
+                    : t("stockLeft", { count: p.stock })}{" "}
+                · {data.sections.find((x) => x.id === p.section_id)?.[locale === "ar" ? "name_ar" : "name_en"] ?? "—"} · {t(`status_${p.status}`)}
               </p>
             </div>
             <button type="button" onClick={() => setEditing({ ...p, price_usd: Number(p.price_usd), compare_at_usd: p.compare_at_usd === null ? null : Number(p.compare_at_usd) })} className={ui.buttonSecondary + small}>
@@ -252,6 +286,10 @@ function ProductEditor({ product, sections, onDone }: { product: Omit<Product, "
   const [price, setPrice] = useState(product.price_usd ? String(product.price_usd) : "");
   const [compare, setCompare] = useState(product.compare_at_usd ? String(product.compare_at_usd) : "");
   const [stock, setStock] = useState(product.stock === null ? "" : String(product.stock));
+  const initialOptions = optionsOf(product.store_variants);
+  const [colors, setColors] = useState<Color[]>(initialOptions.colors);
+  const [sizes, setSizes] = useState<string[]>(initialOptions.sizes);
+  const [optionStock, setOptionStock] = useState<Record<string, string>>(initialOptions.stock);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -272,11 +310,37 @@ function ProductEditor({ product, sections, onDone }: { product: Omit<Product, "
     setUploading(false);
   }
 
+  // Every combination of the colors and sizes (or just one of the two).
+  const namedColors = colors.filter((c) => c.nameEn.trim());
+  const combos: { color: Color | null; size: string | null }[] =
+    namedColors.length && sizes.length
+      ? namedColors.flatMap((color) => sizes.map((size) => ({ color, size })))
+      : namedColors.length
+        ? namedColors.map((color) => ({ color, size: null }))
+        : sizes.map((size) => ({ color: null, size }));
+  const hasOptions = combos.length > 0;
+
   async function save() {
+    if (!p.section_id) {
+      setError(t("sectionRequired"));
+      return;
+    }
     setSaving(true);
     setError(null);
     const body = {
       sectionId: p.section_id,
+      bestSeller: p.best_seller,
+      variants: combos.map(({ color, size }) => {
+        const n = optionStock[optionKey(color?.nameEn.trim() ?? null, size)] ?? "";
+        return {
+          colorEn: color?.nameEn.trim() ?? null,
+          colorAr: color?.nameAr.trim() || null,
+          colorHex: color?.hex ?? null,
+          photoUrl: color?.photoUrl ?? null,
+          size,
+          stock: n === "" ? null : Math.max(0, Math.floor(Number(n))),
+        };
+      }),
       nameEn: p.name_en,
       nameAr: p.name_ar,
       descriptionEn: p.description_en || null,
@@ -284,7 +348,7 @@ function ProductEditor({ product, sections, onDone }: { product: Omit<Product, "
       priceUsd: Number(price),
       compareAtUsd: compare ? Number(compare) : null,
       photoUrls: p.photo_urls,
-      stock: stock === "" ? null : Math.max(0, Math.floor(Number(stock))),
+      stock: hasOptions || stock === "" ? null : Math.max(0, Math.floor(Number(stock))),
       status: p.status,
       sortOrder: p.sort_order,
     };
@@ -321,14 +385,25 @@ function ProductEditor({ product, sections, onDone }: { product: Omit<Product, "
         </label>
         <label className="flex flex-col gap-1">
           <span className={ui.label}>{t("stock")}</span>
-          <input type="number" inputMode="numeric" min={0} className={ui.input} value={stock} onChange={(e) => setStock(e.target.value)} placeholder={t("stockUnlimited")} />
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            disabled={hasOptions}
+            className={ui.input}
+            value={hasOptions ? "" : stock}
+            onChange={(e) => setStock(e.target.value)}
+            placeholder={hasOptions ? t("stockGrid") : t("stockUnlimited")}
+          />
         </label>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1">
           <span className={ui.label}>{t("section")}</span>
-          <select className={ui.input} value={p.section_id ?? ""} onChange={(e) => set("section_id", e.target.value || null)}>
-            <option value="">—</option>
+          <select className={ui.input + (error && !p.section_id ? " border-danger" : "")} value={p.section_id ?? ""} onChange={(e) => set("section_id", e.target.value || null)} required>
+            <option value="" disabled>
+              {t("sectionRequired")}
+            </option>
             {sections.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name_en} · {s.name_ar}
@@ -347,6 +422,22 @@ function ProductEditor({ product, sections, onDone }: { product: Omit<Product, "
           </select>
         </label>
       </div>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" checked={p.best_seller} onChange={(e) => set("best_seller", e.target.checked)} className="accent-primary" />
+        {t("bestSeller")}
+      </label>
+      <p className="-mt-2 text-xs text-muted">{t("badgesHint")}</p>
+      <OptionsEditor
+        colors={colors}
+        setColors={setColors}
+        sizes={sizes}
+        setSizes={setSizes}
+        combos={combos}
+        stock={optionStock}
+        setStock={(key, value) => setOptionStock((x) => ({ ...x, [key]: value }))}
+        onUploading={setUploading}
+        onError={setError}
+      />
       <div className="flex flex-wrap gap-2">
         {p.photo_urls.map((url) => (
           <div key={url} className="relative">
@@ -380,6 +471,7 @@ function ProductEditor({ product, sections, onDone }: { product: Omit<Product, "
 function SettingsForm({ settings, reload }: { settings: Settings; reload: () => void }) {
   const t = useTranslations("AdminStore");
   const [open, setOpen] = useState(settings.open);
+  const [inNav, setInNav] = useState(settings.in_nav);
   const [fee, setFee] = useState(String(settings.delivery_fee_usd));
   const [freeOver, setFreeOver] = useState(settings.free_delivery_over_usd === null ? "" : String(settings.free_delivery_over_usd));
   const [riderFee, setRiderFee] = useState(String(settings.rider_fee_usd));
@@ -399,6 +491,7 @@ function SettingsForm({ settings, reload }: { settings: Settings; reload: () => 
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         open,
+        inNav,
         deliveryFeeUsd: Number(fee) || 0,
         freeDeliveryOverUsd: freeOver === "" ? null : Number(freeOver),
         riderFeeUsd: Number(riderFee) || 0,
@@ -424,6 +517,13 @@ function SettingsForm({ settings, reload }: { settings: Settings; reload: () => 
         <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} className="accent-primary" />
         {t("open")}
       </label>
+      <div className="-mt-1 flex flex-col gap-1">
+        <label className="flex items-center gap-2 font-medium">
+          <input type="checkbox" checked={inNav} onChange={(e) => setInNav(e.target.checked)} className="accent-primary" />
+          {t("inNav")}
+        </label>
+        <p className="text-xs text-muted">{t("inNavHint")}</p>
+      </div>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1">
           <span className={ui.label}>{t("deliveryFee")}</span>
@@ -466,5 +566,155 @@ function SettingsForm({ settings, reload }: { settings: Settings; reload: () => 
         {state === "saving" ? t("saving") : state === "saved" ? t("saved") : t("save")}
       </button>
     </div>
+  );
+}
+
+/** Colors (name, swatch, photo) and sizes; then the stock of each combination. */
+function OptionsEditor({
+  colors,
+  setColors,
+  sizes,
+  setSizes,
+  combos,
+  stock,
+  setStock,
+  onUploading,
+  onError,
+}: {
+  colors: Color[];
+  setColors: (fn: (c: Color[]) => Color[]) => void;
+  sizes: string[];
+  setSizes: (fn: (s: string[]) => string[]) => void;
+  combos: { color: Color | null; size: string | null }[];
+  stock: Record<string, string>;
+  setStock: (key: string, value: string) => void;
+  onUploading: (busy: boolean) => void;
+  onError: (message: string) => void;
+}) {
+  const t = useTranslations("AdminStore");
+  const [newSize, setNewSize] = useState("");
+  const [busyColor, setBusyColor] = useState<number | null>(null);
+  const setColor = (i: number, patch: Partial<Color>) => setColors((cs) => cs.map((c, n) => (n === i ? { ...c, ...patch } : c)));
+  const addSizes = (list: string[]) => setSizes((s) => [...s, ...list.map((x) => x.trim()).filter((x) => x && x.length <= 20 && !s.includes(x))]);
+
+  async function uploadColorPhoto(i: number, f: File | undefined) {
+    if (!f) return;
+    setBusyColor(i);
+    onUploading(true);
+    const form = new FormData();
+    form.append("file", await shrinkImage(f, 1600));
+    const res = await request("/api/account/photo", { method: "POST", body: form });
+    const body = await res?.json().catch(() => null);
+    if (res?.ok && body?.url) setColor(i, { photoUrl: body.url });
+    else onError(t("photoFailed"));
+    setBusyColor(null);
+    onUploading(false);
+  }
+
+  return (
+    <fieldset className="flex flex-col gap-3 rounded-xl border border-border p-4">
+      <legend className={ui.label + " px-1"}>{t("options")}</legend>
+      <p className="-mt-1 text-xs text-muted">{t("optionsHint")}</p>
+
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">{t("colors")}</span>
+        {colors.map((c, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-2">
+            <input type="color" value={c.hex} onChange={(e) => setColor(i, { hex: e.target.value })} className="size-10 shrink-0 cursor-pointer rounded-lg border border-border bg-surface p-0.5" aria-label={t("colors")} />
+            <input dir="ltr" maxLength={40} className={ui.input + " min-w-0 flex-1 basis-32"} value={c.nameEn} onChange={(e) => setColor(i, { nameEn: e.target.value })} placeholder={t("colorEn")} />
+            <input dir="rtl" maxLength={40} className={ui.input + " min-w-0 flex-1 basis-32"} value={c.nameAr} onChange={(e) => setColor(i, { nameAr: e.target.value })} placeholder={t("colorAr")} />
+            <label className="relative grid size-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-lg border border-dashed border-border text-xs text-muted" title={t("colorPhoto")}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {c.photoUrl ? <img src={c.photoUrl} alt="" className="size-full object-cover" /> : busyColor === i ? "…" : "📷"}
+              <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => uploadColorPhoto(i, e.target.files?.[0])} />
+            </label>
+            <button type="button" onClick={() => setColors((cs) => cs.filter((_, n) => n !== i))} className="grid size-8 place-items-center rounded-full text-muted hover:bg-surface-sunken" aria-label={t("removeColor")}>
+              ×
+            </button>
+          </div>
+        ))}
+        <button type="button" onClick={() => setColors((cs) => [...cs, { nameEn: "", nameAr: "", hex: "#000000", photoUrl: null }])} className={ui.buttonSecondary + small + " self-start"}>
+          {t("addColor")}
+        </button>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span className="text-sm font-medium">{t("sizes")}</span>
+        {sizes.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {sizes.map((s) => (
+              <span key={s} className="flex items-center gap-1 rounded-full border border-border py-1 ps-3 pe-1 text-sm">
+                {s}
+                <button type="button" onClick={() => setSizes((x) => x.filter((y) => y !== s))} className="grid size-5 place-items-center rounded-full text-muted hover:bg-surface-sunken" aria-label={t("removeSize")}>
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <input
+            dir="ltr"
+            maxLength={20}
+            className={ui.input + " w-48!"}
+            value={newSize}
+            onChange={(e) => setNewSize(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addSizes([newSize]);
+                setNewSize("");
+              }
+            }}
+            placeholder={t("sizePlaceholder")}
+          />
+          <button
+            type="button"
+            disabled={!newSize.trim()}
+            onClick={() => {
+              addSizes([newSize]);
+              setNewSize("");
+            }}
+            className={ui.buttonSecondary + small}
+          >
+            {t("addSize")}
+          </button>
+          <button type="button" onClick={() => addSizes(CLOTHES_SIZES)} className={ui.pill(false) + " text-xs"}>
+            + {t("clothesSizes")}
+          </button>
+          <button type="button" onClick={() => addSizes(SHOE_SIZES)} className={ui.pill(false) + " text-xs"}>
+            + {t("shoeSizes")}
+          </button>
+        </div>
+      </div>
+
+      {combos.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <span className="text-sm font-medium">{t("stockGrid")}</span>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2">
+            {combos.map(({ color, size }) => {
+              const key = optionKey(color?.nameEn.trim() ?? null, size);
+              return (
+                <label key={key} className="flex flex-col gap-1 rounded-lg bg-surface-sunken p-2">
+                  <span className="flex items-center gap-1.5 truncate text-xs font-medium">
+                    {color && <span className="size-3 shrink-0 rounded-full border border-border" style={{ background: color.hex }} />}
+                    {[color?.nameEn.trim(), size].filter(Boolean).join(" · ")}
+                  </span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    className={ui.input + " py-1.5!"}
+                    value={stock[key] ?? ""}
+                    onChange={(e) => setStock(key, e.target.value)}
+                    placeholder={t("stockUnlimited")}
+                  />
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </fieldset>
   );
 }

@@ -23,7 +23,7 @@ export default async function StoreOrderPage({ params, searchParams }: { params:
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { data: o } = await createAdminClient()
     .from("store_orders")
-    .select("*, store_order_items(name_en, name_ar, photo_url, unit_price_usd, quantity), errand_orders(id, status)")
+    .select("*, store_order_items(name_en, name_ar, variant_en, variant_ar, photo_url, unit_price_usd, quantity), errand_orders(id, status)")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -68,6 +68,7 @@ export default async function StoreOrderPage({ params, searchParams }: { params:
             <li key={n} className="flex items-center justify-between gap-3 p-3 text-sm">
               <span dir="auto">
                 {i.quantity} × {ar ? i.name_ar : i.name_en}
+                {(ar ? (i.variant_ar ?? i.variant_en) : i.variant_en) && <span className="text-muted"> · {ar ? (i.variant_ar ?? i.variant_en) : i.variant_en}</span>}
               </span>
               <span className="tabular-nums">{usd(Number(i.unit_price_usd) * i.quantity)}</span>
             </li>

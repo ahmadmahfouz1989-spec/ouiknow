@@ -17,6 +17,7 @@ import { HideOnScroll, MatchesTabItem, MobileHeader } from "@/components/shell/m
 import { AppMain, NavLink, WhileIn } from "@/components/shell/nav-active";
 import CategoryIcon from "@/components/category-icon";
 import { ClipboardIcon, GearIcon, BagIcon, CameraIcon } from "@/components/home-icons";
+import { storeInNav } from "@/lib/store";
 import PullToRefresh from "@/components/shell/pull-to-refresh";
 import { ToastProvider } from "@/components/toast-provider";
 import { SavedProfilesProvider } from "@/components/saved-profiles-provider";
@@ -67,13 +68,15 @@ const CATEGORY_NAV = [
 export default async function AppShell({ children }: { children: React.ReactNode }) {
   const [t, tm, supabase, user] = await Promise.all([getTranslations("Nav"), getTranslations("Menu"), createClient(), currentUser()]);
   // Asked together, not one after another: each is a trip to the database.
-  const [{ data: profiles }, released, { data: account }] = await Promise.all([
+  const [{ data: profiles }, released, { data: account }, storeTab] = await Promise.all([
     user
       ? supabase.from("generic_profiles").select("id, role, status, moderation_status, available_now, full_name, profile_photo_url, categories(slug), locations(name_en, name_ar)").eq("user_id", user.id).neq("status", "draft")
       : Promise.resolve({ data: null }),
     // Points & invites (on the profile page): once released, invites are claimed here.
     pointsReleased(),
     user ? supabase.from("users").select("email_verified_at, phone_verified_at").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    // The Store button in the middle of the tabs: off until an admin switches it on (Admin → Store → Settings).
+    storeInNav(),
   ]);
   const mySlugs = new Set((profiles ?? []).map((p) => p.categories?.slug));
 
@@ -276,6 +279,14 @@ export default async function AppShell({ children }: { children: React.ReactNode
                 slugs={myCategories.map((c) => c.slug)}
                 className={TAB}
               />
+              {storeTab && (
+                <NavLink href="/store" match="store" replace className={TAB + " -mt-3"} on="font-semibold text-primary" off="font-medium text-primary">
+                  <span className="grid size-11 place-items-center rounded-full bg-primary text-on-primary shadow-md ring-4 ring-background">
+                    <BagIcon className="h-[22px] w-[22px]" />
+                  </span>
+                  {t("store")}
+                </NavLink>
+              )}
               {/* Activity: orders, quotes and your requests, for everyone
                   signed in. Notifications are the bell at the top. */}
               {user && (

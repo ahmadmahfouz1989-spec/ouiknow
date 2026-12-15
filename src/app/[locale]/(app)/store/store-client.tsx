@@ -1,27 +1,62 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import type { Catalog, CatalogProduct } from "@/lib/store";
+import type { Catalog, CatalogProduct } from "@/lib/store-catalog";
 import { useCart } from "@/components/store/cart";
+import { useFavorites } from "@/components/store/favorites";
 import { usd } from "@/components/store/money";
-import { canOptimize } from "@/lib/image-src";
-import { BagIcon } from "@/components/home-icons";
+import { ProductTile } from "@/components/store/product-tile";
+import { BagIcon, SearchIcon } from "@/components/home-icons";
 import { ui } from "@/lib/ui";
+
+type Sort = "recommended" | "price" | "newest" | "best";
+const SORTS: Sort[] = ["recommended", "price", "newest", "best"];
+const FAVORITES = "favorites";
+
+/** Lower-case, Arabic letter forms evened out, so "أحمر" finds "احمر". */
+const fold = (s: string) => s.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+
+function sorted(products: CatalogProduct[], sort: Sort): CatalogProduct[] {
+  if (sort === "recommended") return products;
+  const copy = [...products];
+  if (sort === "price") copy.sort((a, b) => a.priceUsd - b.priceUsd);
+  if (sort === "newest") copy.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  if (sort === "best") copy.sort((a, b) => Number(b.badges.includes("best")) - Number(a.badges.includes("best")) || b.soldCount - a.soldCount);
+  return copy;
+}
 
 export default function StoreClient({ catalog }: { catalog: Catalog }) {
   const t = useTranslations("Store");
   const locale = useLocale();
   const ar = locale === "ar";
   const cart = useCart();
-  const [section, setSection] = useState<string | null>(null);
-  const shown = catalog.products.filter((p) => !section || p.sectionId === section);
-  const usedSections = catalog.sections.filter((s) => catalog.products.some((p) => p.sectionId === s.id));
+  const favorites = useFavorites();
+  // A section's id, FAVORITES, or null for All.
+  const [tab, setTab] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("recommended");
+
+  const shown = useMemo(() => {
+    const q = fold(query.trim());
+    const matches = catalog.products.filter((p) => {
+      if (tab === FAVORITES ? !favorites.ids.includes(p.id) : tab && p.sectionId !== tab) return false;
+      if (!q) return true;
+      const text = fold([p.nameEn, p.nameAr, p.descriptionEn, p.descriptionAr, ...p.variants.flatMap((v) => [v.colorEn, v.colorAr])].filter(Boolean).join(" "));
+      return q.split(/\s+/).every((w) => text.includes(w));
+    });
+    return sorted(matches, sort);
+  }, [catalog.products, tab, query, sort, favorites.ids]);
+
+  const tabs: { id: string | null; label: string }[] = [
+    { id: null, label: t("all") },
+    ...catalog.sections.map((s) => ({ id: s.id, label: ar ? s.nameAr : s.nameEn })),
+    { id: FAVORITES, label: `❤️ ${t("favorites")}` },
+  ];
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6">
       <header className="flex items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">{t("title")}</h1>
@@ -44,21 +79,37 @@ export default function StoreClient({ catalog }: { catalog: Catalog }) {
 
       {!catalog.open && <p className={ui.card + " p-4 text-sm"}>{t("closed")}</p>}
 
-      {usedSections.length > 1 && (
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-          <button type="button" onClick={() => setSection(null)} aria-pressed={section === null} className={ui.pill(section === null) + " shrink-0"}>
-            {t("all")}
+      {/* The sections across the top (All · Makeup · Clothes · Shoes · Favorites), sliding sideways on a phone. */}
+      <div role="tablist" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        {tabs.map((x) => (
+          <button key={x.id ?? "all"} type="button" role="tab" onClick={() => setTab(x.id)} aria-selected={tab === x.id} className={ui.pill(tab === x.id) + " shrink-0"}>
+            {x.label}
           </button>
-          {usedSections.map((s) => (
-            <button key={s.id} type="button" onClick={() => setSection(s.id)} aria-pressed={section === s.id} className={ui.pill(section === s.id) + " shrink-0"}>
-              {ar ? s.nameAr : s.nameEn}
-            </button>
-          ))}
-        </div>
-      )}
+        ))}
+      </div>
+
+      <div className="flex gap-2">
+        <label className="relative flex-1">
+          <span className="sr-only">{t("search")}</span>
+          <SearchIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+          <input type="search" dir="auto" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("search")} className={ui.input + " ps-9!"} />
+        </label>
+        <label className="shrink-0">
+          <span className="sr-only">{t("sortLabel")}</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className={ui.select + " w-auto!"}>
+            {SORTS.map((s) => (
+              <option key={s} value={s}>
+                {t(`sort_${s}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       {catalog.products.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted">{t("empty")}</p>
+      ) : shown.length === 0 ? (
+        <p className="py-10 text-center text-sm text-muted">{query.trim() ? t("noResults", { q: query.trim() }) : tab === FAVORITES ? t("noFavorites") : t("sectionEmpty")}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {shown.map((p) => (
@@ -67,39 +118,5 @@ export default function StoreClient({ catalog }: { catalog: Catalog }) {
         </ul>
       )}
     </div>
-  );
-}
-
-function ProductTile({ p, open }: { p: CatalogProduct; open: boolean }) {
-  const t = useTranslations("Store");
-  const locale = useLocale();
-  const cart = useCart();
-  const inCart = cart.lines.find((l) => l.productId === p.id)?.quantity ?? 0;
-  const soldOut = p.stock !== null && p.stock <= 0;
-  const name = locale === "ar" ? p.nameAr : p.nameEn;
-  return (
-    <li className={ui.card + " flex flex-col overflow-hidden"}>
-      <Link href={`/store/p/${p.id}`} className="relative block aspect-square bg-surface-sunken">
-        {p.photoUrls[0] && <Image src={p.photoUrls[0]} alt={name} fill unoptimized={!canOptimize(p.photoUrls[0])} sizes="(max-width: 640px) 50vw, 300px" className="object-cover" />}
-        {soldOut && <span className="absolute start-2 top-2 rounded-full bg-ink/80 px-2 py-0.5 text-xs font-semibold text-surface">{t("soldOut")}</span>}
-      </Link>
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <Link href={`/store/p/${p.id}`} className="line-clamp-2 text-sm font-semibold text-ink" dir="auto">
-          {name}
-        </Link>
-        <p className="text-sm">
-          <span className="font-bold text-ink">{usd(p.priceUsd)}</span>
-          {p.compareAtUsd && <span className="ms-1.5 text-xs text-muted line-through">{usd(p.compareAtUsd)}</span>}
-        </p>
-        <button
-          type="button"
-          disabled={!open || soldOut || (p.stock !== null && inCart >= p.stock)}
-          onClick={() => cart.add(p.id)}
-          className={(inCart ? ui.buttonSecondary : ui.buttonPrimary) + " mt-auto px-3! py-1.5! text-sm"}
-        >
-          {inCart ? t("inCart", { count: inCart }) : t("add")}
-        </button>
-      </div>
-    </li>
   );
 }

@@ -3,6 +3,10 @@ import type { Tables } from "@/lib/supabase/database.types";
 import { ensureErrandRequestProfile } from "@/lib/job-request-profile";
 import { errandSettings, logOrderEvent, nextWaveOrClose, openMinutesFor, type OrderActor } from "@/lib/errand-orders";
 import { notify } from "@/lib/push";
+import { withBadges, type Catalog } from "@/lib/store-catalog";
+
+export { isSoldOut, stockOf, variantLabel, withBadges } from "@/lib/store-catalog";
+export type { Catalog, CatalogProduct, CatalogVariant, StoreBadge } from "@/lib/store-catalog";
 
 type Db = ReturnType<typeof createAdminClient>;
 
@@ -34,13 +38,18 @@ export function deliveryFee(settings: Pick<StoreSettings, "delivery_fee_usd" | "
   return freeOver !== null && itemsTotal >= freeOver ? 0 : Number(settings.delivery_fee_usd);
 }
 
-export type CartLine = { productId: string; quantity: number };
+/** variantId: the color / size picked, for a product that comes in options. */
+export type CartLine = { productId: string; variantId?: string | null; quantity: number };
 
-/** Same product twice is one line; quantities within limits. */
+/** Same product and option twice is one line; quantities within limits. */
 export function normalizeCart(lines: CartLine[]): CartLine[] {
-  const byId = new Map<string, number>();
-  for (const l of lines) byId.set(l.productId, Math.min(MAX_QUANTITY, (byId.get(l.productId) ?? 0) + Math.max(1, Math.floor(l.quantity))));
-  return [...byId].map(([productId, quantity]) => ({ productId, quantity })).slice(0, MAX_CART_LINES);
+  const byKey = new Map<string, CartLine>();
+  for (const l of lines) {
+    const key = `${l.productId}|${l.variantId ?? ""}`;
+    const before = byKey.get(key)?.quantity ?? 0;
+    byKey.set(key, { productId: l.productId, variantId: l.variantId ?? null, quantity: Math.min(MAX_QUANTITY, before + Math.max(1, Math.floor(l.quantity))) });
+  }
+  return [...byKey.values()].slice(0, MAX_CART_LINES);
 }
 
 export type PlaceOrderInput = {
@@ -54,7 +63,7 @@ export type PlaceOrderInput = {
   note: string | null;
 };
 
-export type PlaceOrderResult = { ok: true; order: StoreOrder } | { ok: false; code: "closed" | "unavailable" | "out_of_stock" | "empty" | "failed"; productId?: string };
+export type PlaceOrderResult = { ok: true; order: StoreOrder } | { ok: false; code: "closed" | "unavailable" | "out_of_stock" | "needs_option" | "empty" | "failed"; productId?: string };
 
 /** Takes the stock and saves the order (all or nothing). */
 export async function placeStoreOrder(db: Db, userId: string, input: PlaceOrderInput): Promise<PlaceOrderResult> {
@@ -65,8 +74,8 @@ export async function placeStoreOrder(db: Db, userId: string, input: PlaceOrderI
 
   const { data: sold, error } = await db.rpc("take_store_stock", { items: lines as never });
   if (error || !sold) {
-    const [, code, productId] = /(unavailable|out_of_stock):([0-9a-f-]+)/.exec(error?.message ?? "") ?? [];
-    return { ok: false, code: (code as "unavailable" | "out_of_stock") ?? "failed", productId };
+    const [, code, productId] = /(unavailable|out_of_stock|needs_option):([0-9a-f-]+)/.exec(error?.message ?? "") ?? [];
+    return { ok: false, code: (code as "unavailable" | "out_of_stock" | "needs_option") ?? "failed", productId };
   }
   const itemsTotal = money(sold.reduce((sum, s) => sum + Number(s.unit_price_usd) * s.quantity, 0));
   const fee = deliveryFee(settings, itemsTotal);
@@ -91,14 +100,34 @@ export async function placeStoreOrder(db: Db, userId: string, input: PlaceOrderI
   if (insertError || !order) {
     // Back on the shelf: the order wasn't saved.
     for (const s of sold) {
-      const { data: p } = await db.from("store_products").select("stock").eq("id", s.product_id).single();
-      if (p?.stock !== null && p?.stock !== undefined) await db.from("store_products").update({ stock: p.stock + s.quantity }).eq("id", s.product_id);
+      if (s.variant_id) {
+        const { data: v } = await db.from("store_variants").select("stock").eq("id", s.variant_id).single();
+        if (v?.stock !== null && v?.stock !== undefined) await db.from("store_variants").update({ stock: v.stock + s.quantity }).eq("id", s.variant_id);
+      }
+      const { data: p } = await db.from("store_products").select("stock, sold_count").eq("id", s.product_id).single();
+      if (p) {
+        await db
+          .from("store_products")
+          .update({ sold_count: Math.max(0, p.sold_count - s.quantity), ...(!s.variant_id && p.stock !== null ? { stock: p.stock + s.quantity } : {}) })
+          .eq("id", s.product_id);
+      }
     }
     console.error("[store] order not saved:", insertError?.message);
     return { ok: false, code: "failed" };
   }
   await db.from("store_order_items").insert(
-    sold.map((s) => ({ order_id: order.id, product_id: s.product_id, name_en: s.name_en, name_ar: s.name_ar, photo_url: s.photo_url, unit_price_usd: s.unit_price_usd, quantity: s.quantity })),
+    sold.map((s) => ({
+      order_id: order.id,
+      product_id: s.product_id,
+      variant_id: s.variant_id,
+      name_en: s.name_en,
+      name_ar: s.name_ar,
+      variant_en: s.variant_en,
+      variant_ar: s.variant_ar,
+      photo_url: s.photo_url,
+      unit_price_usd: s.unit_price_usd,
+      quantity: s.quantity,
+    })),
   );
   return { ok: true, order };
 }
@@ -132,8 +161,8 @@ export async function dispatchStoreOrder(db: Db, order: StoreOrder, admin: Order
   if (order.status !== "confirmed") return { ok: false, code: "not_confirmed" };
   const settings = await storeSettings(db);
   if (!settings.pickup_district_id) return { ok: false, code: "no_pickup" };
-  const { data: items } = await db.from("store_order_items").select("name_en, quantity").eq("order_id", order.id);
-  const list = (items ?? []).map((i) => `${i.quantity} × ${i.name_en}`).join(", ");
+  const { data: items } = await db.from("store_order_items").select("name_en, variant_en, quantity").eq("order_id", order.id);
+  const list = (items ?? []).map((i) => `${i.quantity} × ${i.name_en}${i.variant_en ? ` (${i.variant_en})` : ""}`).join(", ");
   const description = `ouiKnow Store order #${order.number}: ${list}. Collect $${Number(order.total_usd).toFixed(2)} in cash.`.slice(0, 1000);
 
   // The request goes under the account's own name: a name typed at
@@ -210,42 +239,20 @@ export function storeOrderStatus(order: Pick<StoreOrder, "status">, deliveryStat
   return order.status as StoreOrderStatus;
 }
 
-/** A product as the store's screens show it (no internal fields). */
-export type CatalogProduct = {
-  id: string;
-  sectionId: string | null;
-  nameEn: string;
-  nameAr: string;
-  descriptionEn: string | null;
-  descriptionAr: string | null;
-  priceUsd: number;
-  compareAtUsd: number | null;
-  photoUrls: string[];
-  /** null: always available. */
-  stock: number | null;
-};
-
-export type Catalog = {
-  open: boolean;
-  deliveryFeeUsd: number;
-  freeDeliveryOverUsd: number | null;
-  sections: { id: string; nameEn: string; nameAr: string }[];
-  products: CatalogProduct[];
-};
 
 /** Everything the store shows: open or not, delivery fee, sections and live products. */
 export async function loadCatalog(db: Db): Promise<Catalog> {
   const [settings, { data: sections }, { data: products }] = await Promise.all([
     storeSettings(db),
     db.from("store_sections").select("id, name_en, name_ar").order("sort_order"),
-    db.from("store_products").select("*").eq("status", "live").order("sort_order").order("created_at"),
+    db.from("store_products").select("*, store_variants(*)").eq("status", "live").order("sort_order").order("created_at"),
   ]);
   return {
     open: settings.open,
     deliveryFeeUsd: Number(settings.delivery_fee_usd),
     freeDeliveryOverUsd: settings.free_delivery_over_usd === null ? null : Number(settings.free_delivery_over_usd),
     sections: (sections ?? []).map((s) => ({ id: s.id, nameEn: s.name_en, nameAr: s.name_ar })),
-    products: (products ?? []).map((p) => ({
+    products: withBadges((products ?? []).map((p) => ({
       id: p.id,
       sectionId: p.section_id,
       nameEn: p.name_en,
@@ -256,23 +263,39 @@ export async function loadCatalog(db: Db): Promise<Catalog> {
       compareAtUsd: p.compare_at_usd === null ? null : Number(p.compare_at_usd),
       photoUrls: p.photo_urls,
       stock: p.stock,
-    })),
+      variants: [...p.store_variants]
+        .sort((a, b) => a.sort_order - b.sort_order)
+        .map((v) => ({ id: v.id, colorEn: v.color_en, colorAr: v.color_ar, colorHex: v.color_hex, photoUrl: v.photo_url, size: v.size, stock: v.stock })),
+      soldCount: p.sold_count,
+      createdAt: p.created_at,
+      bestSeller: p.best_seller,
+      badges: [],
+    }))),
   };
 }
 
 /** Whether Home shows the Store: open, with at least one live product. */
-// Asked on every Home load; it changes only when an admin opens or stocks the store.
-let storeOpenCache: { at: number; open: boolean } | null = null;
+// Asked on every page load; it changes only when an admin opens or stocks the store.
 
 export async function storeIsOpen(): Promise<boolean> {
-  if (storeOpenCache && Date.now() - storeOpenCache.at < 60_000) return storeOpenCache.open;
+  return (await storeFlags()).open;
+}
+
+/** Whether the bottom bar shows the Store button (switched on in Admin → Store → Settings). */
+export async function storeInNav(): Promise<boolean> {
+  return (await storeFlags()).inNav;
+}
+
+let flagsCache: { at: number; open: boolean; inNav: boolean } | null = null;
+
+async function storeFlags(): Promise<{ open: boolean; inNav: boolean }> {
+  if (flagsCache && Date.now() - flagsCache.at < 60_000) return flagsCache;
   const { createAdminClient } = await import("@/lib/supabase/admin");
   const db = createAdminClient();
   const [{ data: settings }, { count }] = await Promise.all([
-    db.from("store_settings").select("open").eq("id", true).maybeSingle(),
+    db.from("store_settings").select("open, in_nav").eq("id", true).maybeSingle(),
     db.from("store_products").select("id", { count: "exact", head: true }).eq("status", "live"),
   ]);
-  const open = !!settings?.open && (count ?? 0) > 0;
-  storeOpenCache = { at: Date.now(), open };
-  return open;
+  flagsCache = { at: Date.now(), open: !!settings?.open && (count ?? 0) > 0, inNav: !!settings?.in_nav };
+  return flagsCache;
 }

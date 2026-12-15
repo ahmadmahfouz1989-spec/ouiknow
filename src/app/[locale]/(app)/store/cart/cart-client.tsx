@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import type { Catalog } from "@/lib/store";
+import { stockOf, variantLabel, type Catalog } from "@/lib/store-catalog";
 import { useCart } from "@/components/store/cart";
 import { usd } from "@/components/store/money";
 import LocationPicker from "@/components/onboarding/location-picker";
@@ -29,7 +29,14 @@ export default function CartClient({ catalog, signedIn, name: initialName, phone
   const [error, setError] = useState<string | null>(null);
 
   const byId = new Map(catalog.products.map((p) => [p.id, p]));
-  const lines = cart.lines.map((l) => ({ ...l, product: byId.get(l.productId) })).filter((l) => l.product);
+  // A line whose product (or option) is gone, or a product that now needs an option picked, is left out.
+  const lines = cart.lines
+    .map((l) => {
+      const product = byId.get(l.productId);
+      const variant = product?.variants.find((v) => v.id === l.variantId) ?? null;
+      return { ...l, variantId: l.variantId ?? null, product, variant };
+    })
+    .filter((l) => l.product && (l.product.variants.length ? !!l.variant : !l.variantId));
   const gone = cart.lines.length - lines.length;
   const itemsTotal = Math.round(lines.reduce((sum, l) => sum + l.product!.priceUsd * l.quantity, 0) * 100) / 100;
   const fee = catalog.freeDeliveryOverUsd !== null && itemsTotal >= catalog.freeDeliveryOverUsd ? 0 : catalog.deliveryFeeUsd;
@@ -45,7 +52,7 @@ export default function CartClient({ catalog, signedIn, name: initialName, phone
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        lines: lines.map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: l.quantity })),
         dropoffDistrictId: districtId,
         dropoffAreaId: areaId,
         dropoffAddress: address.trim(),
@@ -61,7 +68,9 @@ export default function CartClient({ catalog, signedIn, name: initialName, phone
       const product = body?.productId ? byId.get(body.productId) : null;
       const productName = product ? (ar ? product.nameAr : product.nameEn) : "";
       setError(
-        code === "out_of_stock"
+        code === "needs_option"
+          ? t("errorNeedsOption", { name: productName })
+          : code === "out_of_stock"
           ? t("errorOutOfStock", { name: productName })
           : code === "unavailable"
             ? t("errorUnavailable", { name: productName })
@@ -92,28 +101,33 @@ export default function CartClient({ catalog, signedIn, name: initialName, phone
       ) : (
         <>
           <ul className={ui.card + " flex flex-col divide-y divide-border"}>
-            {lines.map(({ product: p, quantity }) => (
-              <li key={p!.id} className="flex items-center gap-3 p-3">
+            {lines.map(({ product: p, variant, variantId, quantity }) => {
+              const photo = variant?.photoUrl ?? p!.photoUrls[0];
+              const stock = stockOf(p!, variantId);
+              return (
+              <li key={`${p!.id}|${variantId ?? ""}`} className="flex items-center gap-3 p-3">
                 <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-surface-sunken">
-                  {p!.photoUrls[0] && <Image src={p!.photoUrls[0]} alt="" fill unoptimized={!canOptimize(p!.photoUrls[0])} sizes="64px" className="object-cover" />}
+                  {photo && <Image src={photo} alt="" fill unoptimized={!canOptimize(photo)} sizes="64px" className="object-cover" />}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold" dir="auto">
                     {ar ? p!.nameAr : p!.nameEn}
                   </p>
+                  {variant && <p className="truncate text-xs text-muted">{variantLabel(variant, ar)}</p>}
                   <p className="text-sm text-muted">{usd(p!.priceUsd)}</p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => cart.setQuantity(p!.id, quantity - 1)} className="grid size-8 place-items-center rounded-full border border-border" aria-label={t("less")}>
+                  <button type="button" onClick={() => cart.setQuantity(p!.id, quantity - 1, variantId)} className="grid size-8 place-items-center rounded-full border border-border" aria-label={t("less")}>
                     −
                   </button>
                   <span className="w-5 text-center tabular-nums">{quantity}</span>
-                  <button type="button" disabled={p!.stock !== null && quantity >= p!.stock} onClick={() => cart.add(p!.id)} className="grid size-8 place-items-center rounded-full border border-border disabled:opacity-40" aria-label={t("more")}>
+                  <button type="button" disabled={stock !== null && quantity >= stock} onClick={() => cart.add(p!.id, variantId)} className="grid size-8 place-items-center rounded-full border border-border disabled:opacity-40" aria-label={t("more")}>
                     +
                   </button>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
 
           <dl className={ui.card + " grid grid-cols-[1fr_auto] gap-y-1.5 p-4 text-sm"}>

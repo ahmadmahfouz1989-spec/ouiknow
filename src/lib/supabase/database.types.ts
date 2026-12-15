@@ -1388,14 +1388,14 @@ isOneToOne: false
                   ]
                 },"store_order_items": {
                   Row: {
-                    "id": string,"name_ar": string,"name_en": string,"order_id": string,"photo_url": string | null,"product_id": string | null,"quantity": number,"unit_price_usd": number
+                    "id": string,"name_ar": string,"name_en": string,"order_id": string,"photo_url": string | null,"product_id": string | null,"quantity": number,"unit_price_usd": number,"variant_ar": string | null,"variant_en": string | null,"variant_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"name_ar": string,"name_en": string,"order_id": string,"photo_url"?: string | null,"product_id"?: string | null,"quantity": number,"unit_price_usd": number
+                    "id"?: string,"name_ar": string,"name_en": string,"order_id": string,"photo_url"?: string | null,"product_id"?: string | null,"quantity": number,"unit_price_usd": number,"variant_ar"?: string | null,"variant_en"?: string | null,"variant_id"?: string | null
                   }
                   Update: {
-                    "id"?: string,"name_ar"?: string,"name_en"?: string,"order_id"?: string,"photo_url"?: string | null,"product_id"?: string | null,"quantity"?: number,"unit_price_usd"?: number
+                    "id"?: string,"name_ar"?: string,"name_en"?: string,"order_id"?: string,"photo_url"?: string | null,"product_id"?: string | null,"quantity"?: number,"unit_price_usd"?: number,"variant_ar"?: string | null,"variant_en"?: string | null,"variant_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1409,6 +1409,12 @@ isOneToOne: false
       columns: ["product_id"]
 isOneToOne: false
       referencedRelation: "store_products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_order_items_variant_id_fkey"
+      columns: ["variant_id"]
+isOneToOne: false
+      referencedRelation: "store_variants"
       referencedColumns: ["id"]
     }
                   ]
@@ -1452,14 +1458,14 @@ isOneToOne: false
                   ]
                 },"store_products": {
                   Row: {
-                    "compare_at_usd": number | null,"created_at": string,"description_ar": string | null,"description_en": string | null,"id": string,"name_ar": string,"name_en": string,"photo_urls": (string)[],"price_usd": number,"section_id": string | null,"sort_order": number,"status": string,"stock": number | null,"updated_at": string
+                    "best_seller": boolean,"compare_at_usd": number | null,"created_at": string,"description_ar": string | null,"description_en": string | null,"id": string,"name_ar": string,"name_en": string,"photo_urls": (string)[],"price_usd": number,"section_id": string | null,"sold_count": number,"sort_order": number,"status": string,"stock": number | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "compare_at_usd"?: number | null,"created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"name_ar": string,"name_en": string,"photo_urls"?: (string)[],"price_usd": number,"section_id"?: string | null,"sort_order"?: number,"status"?: string,"stock"?: number | null,"updated_at"?: string
+                    "best_seller"?: boolean,"compare_at_usd"?: number | null,"created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"name_ar": string,"name_en": string,"photo_urls"?: (string)[],"price_usd": number,"section_id"?: string | null,"sold_count"?: number,"sort_order"?: number,"status"?: string,"stock"?: number | null,"updated_at"?: string
                   }
                   Update: {
-                    "compare_at_usd"?: number | null,"created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"name_ar"?: string,"name_en"?: string,"photo_urls"?: (string)[],"price_usd"?: number,"section_id"?: string | null,"sort_order"?: number,"status"?: string,"stock"?: number | null,"updated_at"?: string
+                    "best_seller"?: boolean,"compare_at_usd"?: number | null,"created_at"?: string,"description_ar"?: string | null,"description_en"?: string | null,"id"?: string,"name_ar"?: string,"name_en"?: string,"photo_urls"?: (string)[],"price_usd"?: number,"section_id"?: string | null,"sold_count"?: number,"sort_order"?: number,"status"?: string,"stock"?: number | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1486,14 +1492,14 @@ isOneToOne: false
                   ]
                 },"store_settings": {
                   Row: {
-                    "delivery_fee_usd": number,"free_delivery_over_usd": number | null,"id": boolean,"open": boolean,"pickup_address": string | null,"pickup_area_id": string | null,"pickup_contact_phone": string | null,"pickup_district_id": string | null,"pickup_lat": number | null,"pickup_lng": number | null,"rider_fee_usd": number,"updated_at": string
+                    "delivery_fee_usd": number,"free_delivery_over_usd": number | null,"id": boolean,"in_nav": boolean,"open": boolean,"pickup_address": string | null,"pickup_area_id": string | null,"pickup_contact_phone": string | null,"pickup_district_id": string | null,"pickup_lat": number | null,"pickup_lng": number | null,"rider_fee_usd": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "delivery_fee_usd"?: number,"free_delivery_over_usd"?: number | null,"id"?: boolean,"open"?: boolean,"pickup_address"?: string | null,"pickup_area_id"?: string | null,"pickup_contact_phone"?: string | null,"pickup_district_id"?: string | null,"pickup_lat"?: number | null,"pickup_lng"?: number | null,"rider_fee_usd"?: number,"updated_at"?: string
+                    "delivery_fee_usd"?: number,"free_delivery_over_usd"?: number | null,"id"?: boolean,"in_nav"?: boolean,"open"?: boolean,"pickup_address"?: string | null,"pickup_area_id"?: string | null,"pickup_contact_phone"?: string | null,"pickup_district_id"?: string | null,"pickup_lat"?: number | null,"pickup_lng"?: number | null,"rider_fee_usd"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "delivery_fee_usd"?: number,"free_delivery_over_usd"?: number | null,"id"?: boolean,"open"?: boolean,"pickup_address"?: string | null,"pickup_area_id"?: string | null,"pickup_contact_phone"?: string | null,"pickup_district_id"?: string | null,"pickup_lat"?: number | null,"pickup_lng"?: number | null,"rider_fee_usd"?: number,"updated_at"?: string
+                    "delivery_fee_usd"?: number,"free_delivery_over_usd"?: number | null,"id"?: boolean,"in_nav"?: boolean,"open"?: boolean,"pickup_address"?: string | null,"pickup_area_id"?: string | null,"pickup_contact_phone"?: string | null,"pickup_district_id"?: string | null,"pickup_lat"?: number | null,"pickup_lng"?: number | null,"rider_fee_usd"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1507,6 +1513,26 @@ isOneToOne: false
       columns: ["pickup_district_id"]
 isOneToOne: false
       referencedRelation: "locations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_variants": {
+                  Row: {
+                    "color_ar": string | null,"color_en": string | null,"color_hex": string | null,"created_at": string,"id": string,"photo_url": string | null,"product_id": string,"size": string | null,"sort_order": number,"stock": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color_ar"?: string | null,"color_en"?: string | null,"color_hex"?: string | null,"created_at"?: string,"id"?: string,"photo_url"?: string | null,"product_id": string,"size"?: string | null,"sort_order"?: number,"stock"?: number | null
+                  }
+                  Update: {
+                    "color_ar"?: string | null,"color_en"?: string | null,"color_hex"?: string | null,"created_at"?: string,"id"?: string,"photo_url"?: string | null,"product_id"?: string,"size"?: string | null,"sort_order"?: number,"stock"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_variants_product_id_fkey"
+      columns: ["product_id"]
+isOneToOne: false
+      referencedRelation: "store_products"
       referencedColumns: ["id"]
     }
                   ]
@@ -1868,7 +1894,7 @@ isOneToOne: false
                            },
 "take_store_stock":
 { Args: { "items": Json }; Returns: {
-              "name_ar": string,"name_en": string,"photo_url": string,"product_id": string,"quantity": number,"unit_price_usd": number
+              "name_ar": string,"name_en": string,"photo_url": string,"product_id": string,"quantity": number,"unit_price_usd": number,"variant_ar": string,"variant_en": string,"variant_id": string
             }[]
                            },
 "touch_last_seen":

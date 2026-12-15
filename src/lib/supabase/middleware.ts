@@ -4,6 +4,7 @@ import { routing } from "@/i18n/routing";
 import type { Database } from "./database.types";
 import { sessionUser } from "./session-user";
 import { APP_USER_AGENT_MARKER } from "@/lib/app-user-agent";
+import { trafficSource } from "@/lib/traffic-source";
 
 // /search, /browse/<service> and the /categories hub are open to visitors
 // (approved providers only, served from safe fields); a service's own
@@ -26,13 +27,7 @@ const SOURCE_COOKIE = "ok_src";
 const SEEN_COOKIE = "ok_seen";
 
 function landingSource(request: NextRequest, rest: string): string | null {
-  const params = request.nextUrl.searchParams;
-  const utm = params.get("utm_source");
-  if (utm) return utm.slice(0, 60);
-  if (params.has("fbclid")) return "meta";
-  if (params.has("gclid")) return "google";
-  if (rest.startsWith("/r/")) return "referral";
-  return null;
+  return trafficSource({ params: request.nextUrl.searchParams, path: rest, userAgent: request.headers.get("user-agent"), referrer: request.headers.get("referer") });
 }
 
 /** Records that this person used the app today (and, once, where they came from). */
@@ -51,6 +46,13 @@ async function noteSeen(
   if (error) return; // try again on the next page
   response.cookies.set(SEEN_COOKIE, today, { maxAge: 2 * 86_400, path: "/", sameSite: "lax", httpOnly: true, secure: true });
 }
+
+// Short links for ads and posts (oui-know.com/delivery): straight to that
+// service's riders, open to visitors, keeping the ad's tags (?utm_source=...).
+const SHORT_LINKS: Record<string, string> = {
+  "/delivery": "/browse/errands",
+  "/errands": "/browse/errands",
+};
 
 function splitLocale(pathname: string): { locale: string; rest: string } {
   const segments = pathname.split("/");
@@ -86,10 +88,16 @@ export async function updateSession(request: NextRequest, response: NextResponse
   const user = await sessionUser(supabase);
 
   const { locale, rest } = splitLocale(request.nextUrl.pathname);
+  const short = SHORT_LINKS[rest.replace(/\/$/, "")];
+  if (short) {
+    const target = new URL(`/${locale}${short}${request.nextUrl.search}`, request.url);
+    response = NextResponse.redirect(target);
+  }
   if (!user && !request.cookies.has(SOURCE_COOKIE)) {
     const source = landingSource(request, rest);
     if (source) response.cookies.set(SOURCE_COOKIE, source, { maxAge: 30 * 86_400, path: "/", sameSite: "lax", httpOnly: true, secure: true });
   }
+  if (short) return response;
   const isProtected = PROTECTED_PREFIXES.some((p) => rest.startsWith(p));
 
   // The app opens like an app: Home, or for someone without an account the

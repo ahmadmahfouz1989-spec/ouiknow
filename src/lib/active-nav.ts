@@ -1,6 +1,6 @@
 import { isCategorySlug, type CategorySlug } from "@/lib/category-slugs";
 
-export type ActiveKey = "categories" | CategorySlug | "feed" | "saved" | "messages" | "notifications" | "profile" | "orders";
+export type ActiveKey = "categories" | CategorySlug | "feed" | "saved" | "messages" | "notifications" | "profile" | "orders" | "store";
 
 /**
  * Which tab or sidebar entry is lit, from the address (without the locale).
@@ -20,6 +20,8 @@ export function activeKeyOf(pathname: string): ActiveKey {
     case "orders":
     case "quotes":
       return "orders";
+    case "store":
+      return "store";
     case "profile":
     case "settings":
     case "featured":
