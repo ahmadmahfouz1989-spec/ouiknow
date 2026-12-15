@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerError } from "@/lib/use-server-error";
 import { useState } from "react";
 import VoiceNotePlayer from "./voice-note-player";
 import { useTranslations } from "next-intl";
@@ -177,6 +178,7 @@ function LocationCard({ place, own }: { place: { lat: number; lng: number }; own
  */
 function OrderCard({ orderId, number, own }: { orderId: string; number: number; own: boolean }) {
   const t = useTranslations("Matches");
+  const serverError = useServerError();
   const [state, setState] = useState<"idle" | "working" | "declined" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
 
@@ -189,7 +191,7 @@ function OrderCard({ orderId, number, own }: { orderId: string; number: number; 
       return;
     }
     const body = await res?.json().catch(() => null);
-    setError(typeof body?.error === "string" ? body.error : t("orderCardError"));
+    setError(serverError(body, t("orderCardError")));
     setState("error");
   }
 

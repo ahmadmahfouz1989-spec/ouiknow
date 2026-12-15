@@ -220,14 +220,14 @@ isOneToOne: false
                   ]
                 },"categories": {
                   Row: {
-                    "created_at": string,"href": string | null,"icon": string,"id": string,"name_ar": string,"name_en": string,"slug": string,"sort_order": number,"status": string,"tagline_ar": string,"tagline_en": string
+                    "created_at": string,"href": string | null,"icon": string,"id": string,"name_ar": string,"name_en": string,"slug": string,"sort_order": number,"status": string,"tagline_ar": string,"tagline_en": string,"search_keywords": string[]
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"href"?: string | null,"icon"?: string,"id"?: string,"name_ar": string,"name_en": string,"slug": string,"sort_order"?: number,"status"?: string,"tagline_ar"?: string,"tagline_en"?: string
+                    "created_at"?: string,"href"?: string | null,"icon"?: string,"id"?: string,"name_ar": string,"name_en": string,"slug": string,"sort_order"?: number,"status"?: string,"tagline_ar"?: string,"tagline_en"?: string,"search_keywords"?: string[]
                   }
                   Update: {
-                    "created_at"?: string,"href"?: string | null,"icon"?: string,"id"?: string,"name_ar"?: string,"name_en"?: string,"slug"?: string,"sort_order"?: number,"status"?: string,"tagline_ar"?: string,"tagline_en"?: string
+                    "created_at"?: string,"href"?: string | null,"icon"?: string,"id"?: string,"name_ar"?: string,"name_en"?: string,"slug"?: string,"sort_order"?: number,"status"?: string,"tagline_ar"?: string,"tagline_en"?: string,"search_keywords"?: string[]
                   }
                   Relationships: [
                     
@@ -1650,14 +1650,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "accepts_calls": boolean,"contact_phone": string | null,"created_at": string,"email": string | null,"email_verified_at": string | null,"featured_until": string | null,"full_name": string | null,"id": string,"last_login_at": string | null,"last_seen_at": string | null,"last_seen_platform": string | null,"nationality": string | null,"notify_new_profiles": boolean,"phone": string | null,"phone_verified_at": string | null,"photo_url": string | null,"preferred_language": string,"role": string | null,"signup_source": string | null,"status": string,"updated_at": string
+                    "accepts_calls": boolean,"area_id": string | null,"offers_opt_in": boolean,"offers_opt_in_at": string | null,"intent": string | null,"intent_at": string | null,"contact_phone": string | null,"created_at": string,"email": string | null,"email_verified_at": string | null,"featured_until": string | null,"full_name": string | null,"id": string,"last_login_at": string | null,"last_seen_at": string | null,"last_seen_platform": string | null,"nationality": string | null,"notify_new_profiles": boolean,"phone": string | null,"phone_verified_at": string | null,"photo_url": string | null,"preferred_language": string,"role": string | null,"signup_source": string | null,"status": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts_calls"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id": string,"last_login_at"?: string | null,"last_seen_at"?: string | null,"last_seen_platform"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"signup_source"?: string | null,"status"?: string,"updated_at"?: string
+                    "accepts_calls"?: boolean,"area_id"?: string | null,"offers_opt_in"?: boolean,"offers_opt_in_at"?: string | null,"intent"?: string | null,"intent_at"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id": string,"last_login_at"?: string | null,"last_seen_at"?: string | null,"last_seen_platform"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"signup_source"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "accepts_calls"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id"?: string,"last_login_at"?: string | null,"last_seen_at"?: string | null,"last_seen_platform"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"signup_source"?: string | null,"status"?: string,"updated_at"?: string
+                    "accepts_calls"?: boolean,"area_id"?: string | null,"offers_opt_in"?: boolean,"offers_opt_in_at"?: string | null,"intent"?: string | null,"intent_at"?: string | null,"contact_phone"?: string | null,"created_at"?: string,"email"?: string | null,"email_verified_at"?: string | null,"featured_until"?: string | null,"full_name"?: string | null,"id"?: string,"last_login_at"?: string | null,"last_seen_at"?: string | null,"last_seen_platform"?: string | null,"nationality"?: string | null,"notify_new_profiles"?: boolean,"phone"?: string | null,"phone_verified_at"?: string | null,"photo_url"?: string | null,"preferred_language"?: string,"role"?: string | null,"signup_source"?: string | null,"status"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     

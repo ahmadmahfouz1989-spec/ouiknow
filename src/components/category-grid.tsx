@@ -1,6 +1,7 @@
 import { Link } from "@/i18n/navigation";
 import CategoryIcon from "@/components/category-icon";
-import { categoryName, categoryTagline, type Category } from "@/lib/categories";
+import { categoryTagline, type Category } from "@/lib/categories";
+import TwoLanguages from "@/components/two-languages";
 import { ui } from "@/lib/ui";
 
 export default function CategoryGrid({
@@ -28,7 +29,7 @@ export default function CategoryGrid({
               <CategoryIcon name={c.icon} className="h-7 w-7" />
             </span>
             <div className="flex-1">
-              <p className="font-display text-xl font-bold text-ink mb-1.5">{categoryName(c, locale)}</p>
+              <TwoLanguages en={c.name_en} ar={c.name_ar} locale={locale} className="mb-1.5" mainClassName="font-display text-xl font-bold text-ink" otherClassName="text-sm font-semibold text-ink/60" />
               <p className="text-sm text-muted leading-relaxed">{categoryTagline(c, locale)}</p>
             </div>
             {live ? (

@@ -150,11 +150,16 @@ export async function nearbyProviders(
   // Your area and everywhere at once: "everywhere" is what shows when the
   // area has fewer than 4, and waiting to find that out cost a second trip.
   const [inArea_, everywhere] = await Promise.all([area ? load(area) : Promise.resolve([]), load(null)]);
-  const wide = inArea_.length < 4;
-  const rows = wide ? everywhere : inArea_;
+  // Their area first, then the rest of Lebanon to fill the row.
+  const wide = inArea_.length === 0;
+  const near = new Set(inArea_.map((p) => p.user_id));
+  const rows = [...inArea_, ...everywhere.filter((p) => !near.has(p.user_id))].slice(0, limit * 4);
 
   const [verified, named] = await Promise.all([featuredUserIds(rows.map((p) => p.user_id)), withPlaceNames(rows)]);
-  const placed = named.sort((a, b) => Number(verified.has(b.user_id)) - Number(verified.has(a.user_id))).slice(0, limit);
+  // In their area before elsewhere; verified first within each.
+  const placed = named
+    .sort((a, b) => Number(near.has(b.user_id)) - Number(near.has(a.user_id)) || Number(verified.has(b.user_id)) - Number(verified.has(a.user_id)))
+    .slice(0, limit);
   const byId = new Map(categories.map((c) => [c.id, c]));
   return {
     wide,

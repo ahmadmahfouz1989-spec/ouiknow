@@ -1,6 +1,7 @@
 import { getCategories } from "@/lib/categories";
 import { isStandardCategory } from "@/lib/category-slugs";
 import { hiddenUserIds, suspendedUserIds } from "@/lib/hidden-accounts";
+import { regionPlaces } from "@/lib/region-places";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { withPlaceNames } from "@/lib/place-names";
 import { ratingAggregatesByUser, type RatingAggregate } from "@/lib/ratings";
@@ -28,6 +29,8 @@ export type BrowseCard = {
   joinedAt: string;
   /** Up to three photos of their work, newest project first. */
   workPhotos: string[];
+  /** In (or covering) the area picked: listed before everyone else. */
+  near: boolean;
 };
 
 export type BrowseFilters = {
@@ -52,7 +55,7 @@ export async function browseProviders(options: {
   region: string | null;
   service: string | null;
   page: number;
-} & BrowseFilters): Promise<{ cards: BrowseCard[]; more: boolean; total: number } | null> {
+} & BrowseFilters): Promise<{ cards: BrowseCard[]; more: boolean; total: number; near: number } | null> {
   const db = createAdminClient();
   const region = options.region && /^[0-9a-f-]{36}$/i.test(options.region) ? options.region : null;
   // Asked together: the services (kept a minute), the area picked, and who
@@ -75,16 +78,6 @@ export async function browseProviders(options: {
     .eq("moderation_status", "approved")
     .eq("public_page", true);
 
-  if (region) {
-    if (place?.level === "district") {
-      q = q.or(
-        `attributes->>districtId.eq.${options.region},attributes->coverDistrictIds.cs.["${options.region}"]` +
-          (place.parent_location_id ? `,and(attributes->>districtId.is.null,location_id.eq.${place.parent_location_id})` : ""),
-      );
-    } else if (place) {
-      q = q.or(`location_id.eq.${options.region},attributes->serviceAreaIds.cs.["${options.region}"]`);
-    }
-  }
   if (options.service && /^[a-z][a-z0-9_]{1,39}$/.test(options.service)) {
     const key = options.slug === "maintenance" ? "trades" : options.slug === "errands" ? "errandServices" : isStandardCategory(options.slug) ? "subcategories" : null;
     // A JSON array in attributes: contains, as JSON (not a Postgres array).
@@ -116,10 +109,27 @@ export async function browseProviders(options: {
     if (options.language && !languagesOf(a).includes(options.language)) return false;
     return true;
   });
+  // The area picked comes first (where they live or one they cover), then
+  // the rest of Lebanon -- a quiet area still shows someone to ask.
+  const governorateOf = new Map((await regionPlaces()).filter((p) => p.level === "district").map((d) => [d.id, d.parent_location_id]));
+  const inRegion = (r: (typeof visible)[number]) => {
+    if (!region || !place) return false;
+    const a = (r.attributes ?? {}) as Record<string, unknown>;
+    const list = (key: string) => (Array.isArray(a[key]) ? (a[key] as unknown[]) : []);
+    const district = typeof a.districtId === "string" ? a.districtId : null;
+    if (place.level === "district") return district === region || list("coverDistrictIds").includes(region) || (!district && r.location_id === place.parent_location_id);
+    return (
+      r.location_id === region ||
+      list("serviceAreaIds").includes(region) ||
+      (!!district && governorateOf.get(district) === region) ||
+      list("coverDistrictIds").some((d) => governorateOf.get(String(d)) === region)
+    );
+  };
   const ranked = visible
-    .map((r) => ({ r, rating: ratings.get(r.user_id) ?? { average: null, count: 0 }, verified: verified.has(r.user_id) }))
+    .map((r) => ({ r, near: inRegion(r), rating: ratings.get(r.user_id) ?? { average: null, count: 0 }, verified: verified.has(r.user_id) }))
     .sort(
       (a, b) =>
+        Number(b.near) - Number(a.near) ||
         Number(b.verified) - Number(a.verified) ||
         Number(!!b.r.profile_photo_url) - Number(!!a.r.profile_photo_url) ||
         (b.rating.average ?? 0) * Math.min(b.rating.count, 5) - (a.rating.average ?? 0) * Math.min(a.rating.count, 5) ||
@@ -164,7 +174,8 @@ export async function browseProviders(options: {
       languages: languagesOf(a),
       joinedAt: p.created_at,
       workPhotos: workOf.get(p.id) ?? [],
+      near: slice[i]!.near,
     };
   });
-  return { cards, more: ranked.length > start + BROWSE_PAGE_SIZE, total: ranked.length };
+  return { cards, more: ranked.length > start + BROWSE_PAGE_SIZE, total: ranked.length, near: ranked.filter((x) => x.near).length };
 }

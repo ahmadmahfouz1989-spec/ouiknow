@@ -74,7 +74,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   if (containsContactInfo(parsed.data.body)) {
     return NextResponse.json(
-      { error: "Please remove phone numbers, emails, or social handles. Contact details are only shared once you match." },
+      { error: "Please remove phone numbers, emails, or social handles. Contact details are only shared once you match.", code: "contact_info" },
       { status: 400 },
     );
   }

@@ -91,7 +91,7 @@ export async function POST(request: Request) {
 
   if (containsContactInfo(parsed.data.caption)) {
     return NextResponse.json(
-      { error: "Please remove phone numbers, emails, or social handles from your post. Contact details are only shared once you match." },
+      { error: "Please remove phone numbers, emails, or social handles from your post. Contact details are only shared once you match.", code: "contact_info" },
       { status: 400 },
     );
   }

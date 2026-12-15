@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerError } from "@/lib/use-server-error";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -40,6 +41,7 @@ export default function MyPostsCard({
 }: { kind?: MyPost["kind"]; title?: string; empty?: string; placeholder?: string } = {}) {
   const t = useTranslations("Dashboard");
   const tFeed = useTranslations("Feed");
+  const serverError = useServerError();
   const locale = useLocale();
   const [posts, setPosts] = useState<MyPost[] | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export default function MyPostsCard({
     if (!res?.ok || !body?.post) {
       // The server explains a refusal it can name (contact details in
       // the text); anything else gets the generic message.
-      setPostError(typeof body?.error === "string" ? body.error : tFeed("postError"));
+      setPostError(serverError(body, tFeed("postError")));
       return;
     }
     setDraft("");

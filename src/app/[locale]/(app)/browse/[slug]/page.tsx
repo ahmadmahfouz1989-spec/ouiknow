@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { getCategories } from "@/lib/categories";
 import { cookies } from "next/headers";
 import Image from "next/image";
@@ -6,13 +7,13 @@ import type { Metadata } from "next";
 import { getMessages, getTranslations } from "next-intl/server";
 import { Link, redirect } from "@/i18n/navigation";
 import { createClient, currentUser } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import ServiceSwitcher from "@/components/service-switcher";
 import AvatarIllustration from "@/components/illustrations/avatar-illustration";
 import RatingStars from "@/components/matches/rating-stars";
 import { isCategorySlug, isStandardCategory } from "@/lib/category-slugs";
 import { subcategoryLabel } from "@/lib/subcategory-label";
 import { REGION_COOKIE } from "@/lib/region";
+import { regionPlaces } from "@/lib/region-places";
 import { browseProviders } from "@/lib/public-browse";
 import { subcategoriesOf } from "@/lib/subcategories";
 import { ERRAND_SERVICES } from "@/lib/validation/errands";
@@ -32,21 +33,6 @@ async function categoryOf(slug: string) {
   // From the services list kept in memory, not a database trip each time.
   const found = (await getCategories()).find((c) => c.slug === slug);
   return found?.status === "live" ? found : null;
-}
-
-// Governorates and districts: fixed, so loaded once and kept (an hour).
-let placesCache: { at: number; rows: { id: string; name_en: string; name_ar: string; level: string; parent_location_id: string | null }[] } | null = null;
-async function regionPlaces() {
-  if (placesCache && Date.now() - placesCache.at < 3_600_000) return placesCache.rows;
-  const { data, error } = await createAdminClient()
-    .from("locations")
-    .select("id, name_en, name_ar, level, parent_location_id, sort_order")
-    .in("level", ["governorate", "district"])
-    .not("code", "is", null)
-    .order("sort_order");
-  const rows = data ?? [];
-  if (!error && rows.length) placesCache = { at: Date.now(), rows };
-  return rows;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -117,6 +103,8 @@ export default async function BrowsePage({ params, searchParams }: Props) {
       ? supabase.from("generic_profiles").select("id").eq("user_id", user.id).eq("category_id", category.id).neq("status", "draft").limit(1)
       : Promise.resolve({ data: null }),
   ]);
+  const picked = region ? (places ?? []).find((p) => p.id === region) : null;
+  const regionName = picked ? (ar ? picked.name_ar : picked.name_en) : null;
   const regions: RegionGroup[] = (places ?? [])
     .filter((p) => p.level === "governorate")
     .map((g) => ({
@@ -188,7 +176,7 @@ export default async function BrowsePage({ params, searchParams }: Props) {
 
         {result && result.total > 0 && (
           <p className="-mt-2 flex items-center gap-3 text-sm text-muted">
-            <span>{t("count", { count: result.total })}</span>
+            <span>{regionName && result.near > 0 ? t("countNear", { count: result.near, place: regionName }) : t("count", { count: result.total })}</span>
             {filtered && (
               <Link href={`/browse/${slug}?${clear}`} className={ui.link}>
                 {t("clearFilters")}
@@ -215,11 +203,19 @@ export default async function BrowsePage({ params, searchParams }: Props) {
         )}
 
         <div className="rise-in grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {result?.cards.map((c) => {
+          {result?.cards.map((c, i) => {
             const place = c.place ? (ar ? c.place.name_ar : c.place.name_en) : null;
             const contact = `/u/${c.id}?contact=1`;
+            // Where their area ends and the rest of Lebanon starts.
+            const elsewhere = !!regionName && !c.near && (i === 0 ? page === 0 || result.near > 0 : result.cards[i - 1]!.near);
             return (
-              <div key={c.id} className={ui.cardHover + " flex min-w-0 flex-col gap-3 p-3"}>
+              <Fragment key={c.id}>
+              {elsewhere && (
+                <p className="col-span-full mt-2 text-sm font-semibold text-muted">
+                  {result.near > 0 ? t("elsewhere") : t("noneNear", { place: regionName })}
+                </p>
+              )}
+              <div className={ui.cardHover + " flex min-w-0 flex-col gap-3 p-3"}>
                 <Link href={`/u/${c.id}`} className="flex min-w-0 flex-wrap gap-3">
                   {c.photoUrl ? (
                     <Image src={c.photoUrl} alt="" width={72} height={72} unoptimized={!canOptimize(c.photoUrl)} className="h-18 w-18 shrink-0 rounded-xl object-cover" />
@@ -271,6 +267,7 @@ export default async function BrowsePage({ params, searchParams }: Props) {
                   )}
                 </div>
               </div>
+              </Fragment>
             );
           })}
         </div>

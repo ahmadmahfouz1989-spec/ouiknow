@@ -31,6 +31,9 @@ type Data = { me: string; users: Row[]; admins: Admin[]; settings: { reminders_e
 type StepFilter = { track: "provider" | "customer"; index: number } | null;
 
 const PAGE = 60;
+// The most people one message goes to (see /api/admin/journey/message).
+const MESSAGE_CAP = 5000;
+const isProvider = (r: Row) => r.profiles.some((p) => p.role === "provider" && p.status !== "draft");
 
 export default function AdminJourneyPage() {
   const t = useTranslations("Journey");
@@ -43,6 +46,10 @@ export default function AdminJourneyPage() {
   const [service, setService] = useState("");
   const [language, setLanguage] = useState("");
   const [device, setDevice] = useState("");
+  // Who: customers (no provider profile) or providers; where; and whether they agreed to offers.
+  const [kind, setKind] = useState<"" | "customers" | "providers">("");
+  const [area, setArea] = useState("");
+  const [offersOnly, setOffersOnly] = useState(false);
   const [sort, setSort] = useState<"newest" | "oldest" | "seen" | "unseen">("newest");
   const [shown, setShown] = useState(PAGE);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -87,6 +94,32 @@ export default function AdminJourneyPage() {
     for (const r of rows) if (Date.parse(r.created_at) >= since) counts.set(r.source ?? "direct", (counts.get(r.source ?? "direct") ?? 0) + 1);
     return [...counts].sort((a, b) => b[1] - a[1]);
   }, [rows, now, data?.visitors?.days]);
+  // "What brings you here?": answers on that screen, and who signed up but stopped before it.
+  const intents = useMemo(() => {
+    const out = { need: 0, offer: 0, stoppedSetup: 0, stoppedQuestion: 0 };
+    for (const r of rows) {
+      if (r.intent_at && r.intent) out[r.intent] += 1;
+      else if (!r.intent && r.profiles.length === 0) {
+        if (!r.area_id || !r.name?.trim()) out.stoppedSetup += 1;
+        else out.stoppedQuestion += 1;
+      }
+    }
+    return out;
+  }, [rows]);
+  // Customers and providers in each area (a district), most people first.
+  const areas = useMemo(() => {
+    const byArea = new Map<string, { name: string; customers: number; providers: number; offers: number }>();
+    for (const r of rows) {
+      const key = r.area_id ?? "";
+      const name = key ? ((locale === "ar" ? r.area_ar : r.area_en) ?? "?") : t("noArea");
+      const row = byArea.get(key) ?? { name, customers: 0, providers: 0, offers: 0 };
+      if (isProvider(r)) row.providers += 1;
+      else row.customers += 1;
+      if (r.offers) row.offers += 1;
+      byArea.set(key, row);
+    }
+    return [...byArea].sort((a, b) => b[1].customers + b[1].providers - (a[1].customers + a[1].providers));
+  }, [rows, locale, t]);
   const listCounts = useMemo(() => new Map(LISTS.map((l) => [l, rows.filter((r) => inList(r, l, me, now)).length])), [rows, me, now]);
 
   const visible = useMemo(() => {
@@ -102,6 +135,10 @@ export default function AdminJourneyPage() {
       if (language && (r.language ?? "en") !== language) return false;
       if (device === "app" && !r.has_app) return false;
       if (device === "web" && r.has_app) return false;
+      if (kind === "customers" && isProvider(r)) return false;
+      if (kind === "providers" && !isProvider(r)) return false;
+      if (area && (r.area_id ?? "none") !== area) return false;
+      if (offersOnly && !r.offers) return false;
       if (needle) {
         const hay = `${r.name ?? ""} ${r.email ?? ""}`.toLowerCase();
         const phone = (r.phone ?? "").replace(/\D/g, "");
@@ -117,7 +154,7 @@ export default function AdminJourneyPage() {
       return Date.parse(b.created_at) - Date.parse(a.created_at);
     });
     return out;
-  }, [rows, list, step, service, language, device, q, sort, me, now]);
+  }, [rows, list, step, service, language, device, kind, area, offersOnly, q, sort, me, now]);
 
   function pickList(next: ListKey) {
     setList(next);
@@ -158,14 +195,18 @@ export default function AdminJourneyPage() {
 
   function exportCsv() {
     const chosen = selected.size ? visible.filter((r) => selected.has(r.id)) : visible;
-    const head = ["name", "phone", "email", "language", "stage", "services", "signed_up", "last_seen", "app", "source", "follow_up", "assigned_to", "note"];
+    const head = ["name", "phone", "email", "area", "type", "offers_ok", "language", "stage", "services", "signed_up", "last_seen", "app", "source", "follow_up", "assigned_to", "note"];
     const adminName = new Map((data?.admins ?? []).map((a) => [a.id, a.name]));
     const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const lines = chosen.map((r) =>
       [
         r.name,
-        r.phone,
+        // A plain number WhatsApp and Excel both read (+961...).
+        r.phone ? `+${r.phone.replace(/\D/g, "")}` : "",
         r.email,
+        (locale === "ar" ? r.area_ar : r.area_en) ?? "",
+        isProvider(r) ? "provider" : "customer",
+        r.offers ? "yes" : "no",
         r.language,
         t(`stage.${r.stage}`),
         r.profiles.map((p) => `${p.name_en} (${p.role})`).join("; "),
@@ -237,6 +278,53 @@ export default function AdminJourneyPage() {
                   <p className="text-xs text-muted">{label}</p>
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section className={ui.card + " p-5 mb-4"}>
+            <h2 className="font-semibold mb-1">{t("intentTitle")}</h2>
+            <p className="text-xs text-muted mb-3">{t("intentHint")}</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              {(
+                [
+                  [t("intentNeed"), intents.need],
+                  [t("intentOffer"), intents.offer],
+                  [t("intentStoppedSetup"), intents.stoppedSetup],
+                  [t("intentStoppedQuestion"), intents.stoppedQuestion],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="rounded-xl bg-surface-sunken p-3">
+                  <p className="text-xl font-semibold tabular-nums">{value}</p>
+                  <p className="text-xs text-muted">{label}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className={ui.card + " p-5 mb-4"}>
+            <h2 className="font-semibold mb-1">{t("areasTitle")}</h2>
+            <p className="text-xs text-muted mb-3">{t("areasHint")}</p>
+            <div className="max-h-80 overflow-y-auto">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0 bg-surface">
+                  <tr className="text-xs text-muted">
+                    <th className="text-start font-medium py-1">{t("area")}</th>
+                    <th className="text-end font-medium py-1">{t("customers")}</th>
+                    <th className="text-end font-medium py-1">{t("providers")}</th>
+                    <th className="text-end font-medium py-1">{t("offersOk")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {areas.map(([id, a]) => (
+                    <tr key={id || "none"} className={`cursor-pointer hover:bg-surface-sunken ${area === (id || "none") ? "bg-surface-sunken font-semibold" : ""}`} onClick={() => setArea(area === (id || "none") ? "" : id || "none")}>
+                      <td className="py-1.5">{a.name}</td>
+                      <td className="py-1.5 text-end tabular-nums">{a.customers}</td>
+                      <td className="py-1.5 text-end tabular-nums">{a.providers}</td>
+                      <td className="py-1.5 text-end tabular-nums">{a.offers}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </section>
 
@@ -400,6 +488,26 @@ export default function AdminJourneyPage() {
             </select>
           </div>
 
+          <div className="grid gap-2 sm:grid-cols-3 mb-4">
+            <select className={ui.select} value={kind} onChange={(e) => setKind(e.target.value as typeof kind)} aria-label={t("kind")}>
+              <option value="">{t("kindAll")}</option>
+              <option value="customers">{t("kindCustomers")}</option>
+              <option value="providers">{t("kindProviders")}</option>
+            </select>
+            <select className={ui.select} value={area} onChange={(e) => setArea(e.target.value)} aria-label={t("area")}>
+              <option value="">{t("anyArea")}</option>
+              {areas.map(([id, a]) => (
+                <option key={id || "none"} value={id || "none"}>
+                  {a.name}
+                </option>
+              ))}
+            </select>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={offersOnly} onChange={(e) => setOffersOnly(e.target.checked)} className="h-4 w-4 accent-primary" />
+              {t("offersOnly")}
+            </label>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
             <span className="text-muted">
               {selected.size ? t("selectedCount", { count: selected.size }) : t("showingCount", { count: visible.length })}
@@ -412,7 +520,7 @@ export default function AdminJourneyPage() {
               {selected.size ? t("selectNone") : t("selectAll")}
             </button>
             <button type="button" className={ui.buttonSecondary + " px-4! py-1.5!"} disabled={!visible.length} onClick={() => setComposing(true)}>
-              {t("messageThese", { count: Math.min(chosenIds.length, 500) })}
+              {t("messageThese", { count: Math.min(chosenIds.length, MESSAGE_CAP) })}
             </button>
             <button type="button" className={ui.buttonSecondary + " px-4! py-1.5!"} disabled={!visible.length} onClick={exportCsv}>
               {t("export")}
@@ -445,7 +553,7 @@ export default function AdminJourneyPage() {
           {open && (
             <UserJourneyPanel row={open} admins={data.admins} me={me} onClose={() => setOpenId(null)} onUpdate={(change) => updateRow(open.id, change)} />
           )}
-          {composing && <Composer userIds={chosenIds.slice(0, 500)} onClose={() => setComposing(false)} />}
+          {composing && <Composer userIds={chosenIds.slice(0, MESSAGE_CAP)} onClose={() => setComposing(false)} />}
         </>
       )}
     </>

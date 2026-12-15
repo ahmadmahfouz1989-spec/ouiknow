@@ -7,7 +7,7 @@ import AuthCard from "@/components/auth-card";
 import { EmailField, PasswordField } from "@/components/auth-fields";
 import GoogleAuthButton from "@/components/google-auth-button";
 import AppleAuthButton from "@/components/apple-auth-button";
-import WhatsAppAuth from "@/components/whatsapp-auth";
+import WhatsAppAuth, { WHATSAPP_AUTH_ENABLED } from "@/components/whatsapp-auth";
 import EmailCodeForm from "@/components/email-code-form";
 import { useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -100,19 +100,19 @@ export default function SignupForm() {
     <AuthCard>
       <h1 className="font-display text-2xl font-semibold mb-1">{t("title")}</h1>
       {/* From "Message <name>" on a shared profile: say why they're here. */}
-      <p className="text-muted text-sm mb-6">{next?.includes("contact=1") ? t("subheadContact") : t("subheadCategory")}</p>
+      <p className="text-muted text-sm mb-6">{next?.includes("contact=1") ? t("subheadContact") : t("subheadShort")}</p>
 
-      <div className="flex flex-col gap-2">
-        <AppleAuthButton next={next} />
-        <GoogleAuthButton next={next} />
-      </div>
-      <WhatsAppAuth mode="signup" next={next} />
-
-      <div className="flex items-center gap-3 my-5">
-        <div className="h-px flex-1 bg-border" />
-        <span className="text-xs text-muted">{tAuth("orDivider")}</span>
-        <div className="h-px flex-1 bg-border" />
-      </div>
+      {/* Phone first (a code on WhatsApp), or email; then name and area on the next screen. */}
+      {WHATSAPP_AUTH_ENABLED && (
+        <>
+          <WhatsAppAuth mode="signup" next={next} defaultOpen />
+          <div className="flex items-center gap-3 my-5">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted">{tAuth("orDivider")}</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+        </>
+      )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <EmailField value={email} onChange={setEmail} />
@@ -155,6 +155,11 @@ export default function SignupForm() {
           {submitting ? t("submitting") : t("submit")}
         </button>
       </form>
+
+      <div className="mt-5 flex flex-col gap-2">
+        <AppleAuthButton next={next} />
+        <GoogleAuthButton next={next} />
+      </div>
 
       <p className="text-xs text-muted mt-5 text-center">
         {t("hasAccount")}{" "}

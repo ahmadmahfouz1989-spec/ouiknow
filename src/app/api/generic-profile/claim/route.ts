@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { districtById } from "@/lib/region-places";
 import { DRAFT_NAME } from "@/lib/draft-profile";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -72,8 +73,14 @@ export async function POST(request: Request) {
     .eq("user_id", user.id)
     .neq("status", "draft")
     .order("updated_at", { ascending: false });
-  const { data: account } = await db.from("users").select("full_name, nationality, photo_url").eq("id", user.id).single();
+  const { data: account } = await db.from("users").select("full_name, nationality, photo_url, area_id").eq("id", user.id).single();
   const carried = carryOver(earlier ?? [], role);
+  // A first profile starts where they said they are at sign-up (the district, under its governorate).
+  const home = !carried.location_id && !(carried.attributes as Record<string, unknown>).districtId ? await districtById(account?.area_id) : null;
+  if (home) {
+    carried.location_id = home.parent_location_id;
+    (carried.attributes as Record<string, unknown>).districtId = home.id;
+  }
 
   const { data: created, error } = await db
     .from("generic_profiles")

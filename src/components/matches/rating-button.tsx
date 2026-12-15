@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerError } from "@/lib/use-server-error";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ui } from "@/lib/ui";
@@ -54,6 +55,7 @@ export default function RatingButton({
   startOpen?: boolean;
 }) {
   const t = useTranslations("Rating");
+  const serverError = useServerError();
   const [data, setData] = useState<RatingResponse | null>(null);
   const [open, setOpen] = useState(false);
   const [score, setScore] = useState(0);
@@ -90,7 +92,7 @@ export default function RatingButton({
     setSubmitting(false);
     if (!res || !res.ok) {
       const body = ((await res?.json().catch(() => ({}))) ?? {});
-      setError(typeof body.error === "string" ? body.error : t("error"));
+      setError(serverError(body, t("error")));
       return;
     }
     const body = await res.json();

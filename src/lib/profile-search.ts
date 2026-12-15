@@ -136,10 +136,10 @@ const SYNONYM_GROUPS: [canonical: string, words: string[]][] = [
   ["براد", ["تلاجه", "تلاجة", "ثلاجه", "ثلاجة", "فريزر", "fridge", "refrigerator", "freezer", "frigo", "réfrigérateur"]],
   ["غسال", ["غساله", "غسالة", "غسيل", "washer", "laundry", "lave-linge"]],
   ["مكيف", ["مكيفات", "مكيّف", "تكييف", "مكيفه", "سبليت", "aircon", "conditioner", "conditioning", "climatisation", "clim", "split"]],
-  ["nanny", ["مربيه", "داده", "دادا", "جليسه", "جليسة", "babysitter", "baby-sitter", "nounou"]],
-  ["nurs", ["ممرضه", "ممرض", "ممرضة", "تمريض", "infirmier", "infirmiere"]],
+  ["nanny", ["مربيه", "مربية", "ناني", "داده", "دادا", "جليسه", "جليسة", "babysitter", "baby-sitter", "babysitting", "nounou"]],
+  ["nurs", ["nurse", "nurses", "ممرضه", "ممرض", "ممرضة", "تمريض", "infirmier", "infirmiere"]],
   ["tutor", ["استاذ", "أستاذ", "معلم", "معلمه", "مدرس", "مدرسه", "teacher", "professeur", "prof"]],
-  ["deliver", ["توصيل", "ديليفري", "دليفري", "delivery", "livraison"]],
+  ["deliver", ["توصيل", "ديليفري", "دليفري", "دلفري", "delivery", "livraison"]],
 ];
 
 const SYNONYMS = new Map<string, string>();

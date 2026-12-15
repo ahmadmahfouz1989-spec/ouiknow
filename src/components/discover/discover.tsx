@@ -11,6 +11,7 @@ import { createClient, currentUser } from "@/lib/supabase/server";
 import { nearbyProviders, visitorNearby } from "@/lib/search";
 import { canSeePoints } from "@/lib/points";
 import { REGION_COOKIE } from "@/lib/region";
+import LanguageToggle from "@/components/language-toggle";
 import VerifiedCheck from "@/components/verified-check";
 import RatePrompt from "@/components/rating/rate-prompt";
 import en from "../../../messages/en.json";
@@ -120,7 +121,7 @@ export default async function Discover() {
     slug: c.slug,
     name: categoryName(c, locale),
     href: c.href!,
-    words: normalizeServiceText([c.name_en, c.name_ar, c.tagline_en, c.tagline_ar, labels(LOOK[c.slug]?.words), subWords(c.slug)].join(" ")),
+    words: normalizeServiceText([c.name_en, c.name_ar, c.tagline_en, c.tagline_ar, labels(LOOK[c.slug]?.words), subWords(c.slug), ...(c.search_keywords ?? [])].join(" ")),
   }));
 
   const trust = [
@@ -144,6 +145,10 @@ export default async function Discover() {
 
   return (
     <div className="flex flex-col gap-5">
+      {/* The app's language, one tap away at the top of Home. */}
+      <div className="-mb-2 flex justify-end">
+        <LanguageToggle signedIn={!!user} />
+      </div>
       <ServiceSearch services={searchable} />
 
       <HomeSlides slides={slides} />
@@ -159,7 +164,7 @@ export default async function Discover() {
             <span className="block font-display text-lg font-bold text-ink">{t("storeTitle")}</span>
             <span className="block text-sm text-muted">{t("storeBody")}</span>
           </span>
-          <span aria-hidden className="text-xl text-muted">›</span>
+          <span aria-hidden className="text-xl text-muted rtl:-scale-x-100">›</span>
         </Link>
       )}
 

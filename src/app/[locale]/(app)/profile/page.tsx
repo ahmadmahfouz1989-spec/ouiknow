@@ -15,6 +15,7 @@ import ProfileTabs, { type ProfileTabDef } from "@/components/profile-tabs";
 import { ui } from "@/lib/ui";
 import { canSeePoints, pointsReleased, pointsRules, wallet } from "@/lib/points";
 import PointsWallet from "@/app/[locale]/points/points-wallet";
+import LanguageToggle from "@/components/language-toggle";
 
 export default async function ProfilePage({
   params,
@@ -67,14 +68,19 @@ export default async function ProfilePage({
           <h1 className="font-display text-2xl font-bold">{t("noProfileTitle")}</h1>
           <p className="mt-1 mb-6 text-sm text-muted">{t("noProfileBody")}</p>
           <div className="flex flex-col gap-3">
-            <Link href="/categories" className={ui.cardHover + " p-5"}>
+            <Link href="/feed" className={ui.cardHover + " p-5"}>
               <p className="font-display font-semibold">{t("noProfileNeed")}</p>
               <p className="mt-1 text-sm text-muted">{t("noProfileNeedBody")}</p>
             </Link>
-            <Link href="/categories" className={ui.cardHover + " p-5"}>
-              <p className="font-display font-semibold">{t("noProfileOffer")}</p>
-              <p className="mt-1 text-sm text-muted">{t("noProfileOfferBody")}</p>
+            {/* For anyone who decides later to offer a service. */}
+            <Link href="/welcome?offer=1" className={ui.cardHover + " border-primary/30 p-5"}>
+              <p className="font-display font-semibold text-primary">{t("createProvider")}</p>
+              <p className="mt-1 text-sm text-muted">{t("createProviderBody")}</p>
             </Link>
+          </div>
+          <div className={ui.card + " mt-5 flex items-center justify-between gap-3 p-4"}>
+            <span className="text-sm font-medium">{t("language")}</span>
+            <LanguageToggle />
           </div>
           <div className="mt-8">{points}</div>
           <Link href="/settings" className={ui.link + " mt-6 inline-block text-sm"}>
@@ -135,13 +141,19 @@ export default async function ProfilePage({
         <ProfileTabs tabs={tabs} initialSlug={(await cookies()).get(LAST_CATEGORY_COOKIE)?.value} />
 
         <YourBusinesses userId={user!.id} />
-        <Link href="/welcome?add=1" className={ui.cardHover + " p-4 mb-5 flex items-center justify-between gap-3"}>
+        {/* For anyone who decides later to offer a service (another one, or a first). */}
+        <Link href="/welcome?offer=1" className={ui.cardHover + " p-4 mb-5 flex items-center justify-between gap-3 border-primary/30"}>
           <span className="text-sm">
-            <span className="block font-medium">{t("addRole")}</span>
-            <span className="block text-muted">{t("addRoleBody")}</span>
+            <span className="block font-semibold text-primary">{t("createProvider")}</span>
+            <span className="block text-muted">{t("createProviderBody")}</span>
           </span>
-          <span aria-hidden className="text-muted">›</span>
+          <span aria-hidden className="text-muted rtl:-scale-x-100">›</span>
         </Link>
+
+        <div className={ui.card + " p-4 mb-5 flex items-center justify-between gap-3"}>
+          <span className="text-sm font-medium">{t("language")}</span>
+          <LanguageToggle />
+        </div>
 
         <div className={ui.card + " p-6 mb-5"}>
           <p className="text-xs font-medium uppercase tracking-wide text-muted mb-4">{t("accountLabel")}</p>

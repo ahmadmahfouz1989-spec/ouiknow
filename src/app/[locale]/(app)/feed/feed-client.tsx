@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerError } from "@/lib/use-server-error";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ui } from "@/lib/ui";
@@ -43,6 +44,7 @@ export default function FeedClient({
   targetReplyId?: string | null;
 }) {
   const t = useTranslations("Feed");
+  const serverError = useServerError();
 
   const [posts, setPosts] = useState<Post[] | null>(null);
   // The floating "+" only once the post box is out of sight: the two
@@ -305,7 +307,7 @@ export default function FeedClient({
     const body = (await res?.json().catch(() => ({}))) ?? {};
     setPosting(false);
     if (!res || !res.ok) {
-      setComposerError(typeof body.error === "string" ? body.error : t("postError"));
+      setComposerError(serverError(body, t("postError")));
       return;
     }
     haptic("success");
@@ -381,7 +383,7 @@ export default function FeedClient({
     const data = (await res?.json().catch(() => ({}))) ?? {};
     setSendingReply((prev) => ({ ...prev, [postId]: false }));
     if (!res || !res.ok) {
-      const message = data.code === "profile_required" ? t("profileRequired") : typeof data.error === "string" ? data.error : t("replyError");
+      const message = data.code === "profile_required" ? t("profileRequired") : serverError(data, t("replyError"));
       setReplyError((prev) => ({ ...prev, [postId]: message }));
       return;
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 
 const THEME_CHANGE_EVENT = "theme-change";
 
@@ -61,12 +62,13 @@ export function useTheme() {
 
 export default function ThemeSwitcher({ className = "" }: { className?: string }) {
   const { theme, toggle } = useTheme();
+  const t = useTranslations("Theme");
 
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label="Toggle color theme"
+      aria-label={t("toggle")}
       className={`inline-flex items-center justify-center h-8 w-8 rounded-full text-muted hover:text-ink transition ${className}`}
     >
       {theme === "light" ? (

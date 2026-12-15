@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerError } from "@/lib/use-server-error";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -22,6 +23,7 @@ export default function MatchActions({
   viewerSide: MatchSide;
 }) {
   const t = useTranslations("Matches");
+  const serverError = useServerError();
   const [current, setCurrent] = useState(status);
   // The list refreshes statuses in the background (useLiveMatches) -- adopt
   // a changed prop, e.g. the other side blocking, instead of freezing on
@@ -43,7 +45,7 @@ export default function MatchActions({
 
     if (!res || !res.ok) {
       const body = ((await res?.json().catch(() => ({}))) ?? {});
-      setError(typeof body.error === "string" ? body.error : t("actionError"));
+      setError(serverError(body, t("actionError")));
       return;
     }
 
@@ -58,7 +60,7 @@ export default function MatchActions({
     setLoading(false);
     const body = await res?.json().catch(() => null);
     if (!res?.ok || !body?.match) {
-      setError(typeof body?.error === "string" ? body.error : t("actionError"));
+      setError(serverError(body, t("actionError")));
       return;
     }
     setCurrent(body.match.status);

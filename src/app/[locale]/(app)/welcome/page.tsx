@@ -1,52 +1,58 @@
-import { getTranslations } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
-import { createClient, currentUser } from "@/lib/supabase/server";
+import { currentUser } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCategories } from "@/lib/categories";
-import WelcomeClient from "./welcome-client";
+import { districtGroups } from "@/lib/region-places";
+import { safeReturnPath } from "@/lib/return-path";
+import WelcomeClient, { type WelcomeStage } from "./welcome-client";
 
 /**
- * The first screen after signing up: what brings you here (need help or
- * offer it as an individual, a company or an organization), then which
- * service -- which opens that service's form for that side directly.
- * Someone who already has a profile has answered this, so goes to Home,
- * unless they're adding another role (?add=1).
+ * Right after signing up: the last of sign-up (name, area, offers and
+ * news), then one question -- "What brings you here?": need a service
+ * (straight to Home, on their area) or offer one (freelancer, business or
+ * organization, then which service). Someone who has answered goes on to
+ * Home, unless they came to add a provider profile (?offer=1) or another
+ * role (?add=1).
  */
-export default async function WelcomePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ add?: string }> }) {
+export default async function WelcomePage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ add?: string; offer?: string; next?: string }> }) {
   const { locale } = await params;
-  // ?add=1: Profile → "Add a role", for someone who already has one.
-  const adding = (await searchParams).add === "1";
-  const supabase = await createClient();
+  const sp = await searchParams;
   const user = await currentUser();
   if (!user) {
-    redirect({ href: "/login", locale });
+    redirect({ href: "/signup", locale });
     return;
   }
-  // No "About you" here: people first say what they came for, and are asked
-  // only what that needs (a name for a delivery; name and phone to ask for a
-  // service; nationality too to offer one). Asking everything up front lost
-  // four in ten new accounts before they'd seen anything.
-  const { count } = await supabase
-    .from("generic_profiles")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .neq("status", "draft");
-  if (count && !adding) {
-    redirect({ href: "/feed", locale });
+  const next = safeReturnPath(sp.next ?? null);
+  const db = createAdminClient();
+  const [{ data: me }, categories, groups] = await Promise.all([
+    db.from("users").select("full_name, area_id, intent, offers_opt_in").eq("id", user.id).maybeSingle(),
+    getCategories(),
+    districtGroups(locale),
+  ]);
+  const offering = sp.offer === "1";
+  const adding = sp.add === "1";
+  const needsSetup = !me?.full_name?.trim() || !me?.area_id;
+
+  if (!needsSetup && me?.intent && !offering && !adding) {
+    redirect({ href: next ?? "/feed", locale });
     return;
   }
+  const stage: WelcomeStage = needsSetup ? "setup" : offering ? "offer" : "choose";
+  // A name Google or Apple gave, to start from.
+  const suggestedName = me?.full_name?.trim() || (typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : "") || "";
 
-  const t = await getTranslations("Welcome");
-  const live = (await getCategories()).filter((c) => c.status === "live" && c.href);
-
+  const live = categories.filter((c) => c.status === "live" && c.href);
   return (
-    <>
-      <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10">
-        <WelcomeClient
-          categories={live.map((c) => ({ slug: c.slug, icon: c.icon, name: locale === "ar" ? c.name_ar : c.name_en }))}
-          title={t("title")}
-          adding={adding}
-        />
-      </div>
-    </>
+    <div className="mx-auto w-full max-w-lg px-4 py-6 sm:px-6 sm:py-10">
+      <WelcomeClient
+        initialStage={stage}
+        afterSetup={offering ? "offer" : me?.intent && !adding ? "done" : "choose"}
+        categories={live.map((c) => ({ slug: c.slug, icon: c.icon, nameEn: c.name_en, nameAr: c.name_ar }))}
+        groups={groups}
+        initial={{ fullName: suggestedName, areaId: me?.area_id ?? "", offers: me?.offers_opt_in ?? false }}
+        next={next}
+        adding={adding || offering}
+      />
+    </div>
   );
 }

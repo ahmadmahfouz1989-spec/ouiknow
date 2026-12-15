@@ -1,5 +1,6 @@
 "use client";
 
+import { useServerError } from "@/lib/use-server-error";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -15,6 +16,7 @@ import { request } from "@/lib/request";
  */
 export default function MessageNowButton({ providerProfileId, name, autoStart = false }: { providerProfileId: string; name: string; autoStart?: boolean }) {
   const t = useTranslations("MessageNow");
+  const serverError = useServerError();
   const router = useRouter();
   const [askName, setAskName] = useState(false);
   const [fullName, setFullName] = useState("");
@@ -40,7 +42,7 @@ export default function MessageNowButton({ providerProfileId, name, autoStart = 
       setAskName(true);
       return;
     }
-    setError(typeof body?.error === "string" ? body.error : t("error"));
+    setError(serverError(body, t("error")));
   }
 
   useEffect(() => {

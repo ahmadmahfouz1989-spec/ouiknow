@@ -11,6 +11,8 @@ export type Category = {
   status: "live" | "coming_soon";
   href: string | null;
   sort_order: number;
+  /** Words people search for it by, in any language (admins add more: Admin → Search words). */
+  search_keywords: string[];
 };
 
 // The services hardly ever change (only by migrations), and every page
@@ -23,12 +25,17 @@ export async function getCategories(): Promise<Category[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("categories")
-    .select("id, slug, name_en, name_ar, tagline_en, tagline_ar, icon, status, href, sort_order")
+    .select("id, slug, name_en, name_ar, tagline_en, tagline_ar, icon, status, href, sort_order, search_keywords")
     .order("sort_order", { ascending: true });
   const rows = (data ?? []) as Category[];
   // A failed or empty read isn't kept: it's asked again next time.
   if (!error && rows.length) cache = { at: Date.now(), rows };
   return rows;
+}
+
+/** Forgets the kept list, so an admin's change shows at once on this server. */
+export function forgetCategories() {
+  cache = null;
 }
 
 export function categoryName(c: Category, locale: string) {

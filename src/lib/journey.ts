@@ -60,6 +60,16 @@ export type JourneyRow = {
   views: number;
   views14: number;
   followup: JourneyFollowup | null;
+  /** Their area (a district) from sign-up, and its governorate. */
+  area_id?: string | null;
+  area_en?: string | null;
+  area_ar?: string | null;
+  governorate_id?: string | null;
+  /** Agreed to receive offers and news. */
+  offers?: boolean;
+  /** "What brings you here?": need or offer a service (intent_at set when answered on that screen). */
+  intent?: "need" | "offer" | null;
+  intent_at?: string | null;
   /** Latest guided-tour event (tutorial_started / _step_completed / _skipped / _completed), if any. */
   tour?: { last: string; step: string | null; at: string } | null;
 };

@@ -43,7 +43,7 @@ describe("store", () => {
     expect(deliveryFee({ delivery_fee_usd: 3, free_delivery_over_usd: 50 }, 20)).toBe(3);
     expect(deliveryFee({ delivery_fee_usd: 3, free_delivery_over_usd: 50 }, 50)).toBe(0);
     expect(deliveryFee({ delivery_fee_usd: 3, free_delivery_over_usd: null }, 500)).toBe(3);
-    expect(normalizeCart([{ productId: "a", quantity: 2 }, { productId: "a", quantity: 30 }])).toEqual([{ productId: "a", quantity: 20 }]);
+    expect(normalizeCart([{ productId: "a", quantity: 2 }, { productId: "a", quantity: 30 }])).toEqual([{ productId: "a", variantId: null, quantity: 20 }]);
   });
 
   it("takes the stock and prices the order", async () => {

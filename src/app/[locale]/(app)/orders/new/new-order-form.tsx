@@ -2,7 +2,7 @@
 
 import { celebrate } from "@/lib/celebrate";
 import { useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { ui } from "@/lib/ui";
 import { request } from "@/lib/request";
@@ -75,6 +75,7 @@ const STEP_OF: Record<Missing, Step> = { description: 1, name: 1, pickup: 2, dro
  */
 export default function NewOrderForm({ prefill = null, needsName = false, userId }: { prefill?: OrderPrefill | null; needsName?: boolean; userId: string }) {
   const t = useTranslations("Orders");
+  const locale = useLocale();
   const ts = useTranslations("ErrandServices");
   const tp = useTranslations("PlacePicker");
   const router = useRouter();
@@ -367,7 +368,7 @@ export default function NewOrderForm({ prefill = null, needsName = false, userId
   // The summary's "from → to": each map place's name or address (without
   // the map, the areas aren't named here -- the line is left out).
   const placeLabel = (m: MapPlace) => m.name.trim() || (m.manual ? m.landmark?.trim() ?? "" : m.address.trim());
-  const placesLine = useMap ? [placeLabel(pickupMap), needsDropoff ? placeLabel(dropoffMap) : ""].filter(Boolean).join(" → ") : "";
+  const placesLine = useMap ? [placeLabel(pickupMap), needsDropoff ? placeLabel(dropoffMap) : ""].filter(Boolean).join(locale === "ar" ? " ← " : " → ") : "";
 
   // Functional updates: picking an area from the search sets the
   // governorate and then the district in the same click, and the second

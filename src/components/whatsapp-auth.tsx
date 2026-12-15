@@ -32,15 +32,15 @@ function WhatsAppIcon({ className = "" }: { className?: string }) {
 export const WHATSAPP_AUTH_ENABLED = process.env.NEXT_PUBLIC_WHATSAPP_AUTH === "on";
 const ENABLED = WHATSAPP_AUTH_ENABLED;
 
-export default function WhatsAppAuth(props: { mode: "login" | "signup"; next?: string | null }) {
+export default function WhatsAppAuth(props: { mode: "login" | "signup"; next?: string | null; defaultOpen?: boolean }) {
   return ENABLED ? <WhatsAppAuthPanel {...props} /> : null;
 }
 
-function WhatsAppAuthPanel({ mode, next = null }: { mode: "login" | "signup"; next?: string | null }) {
+function WhatsAppAuthPanel({ mode, next = null, defaultOpen = false }: { mode: "login" | "signup"; next?: string | null; defaultOpen?: boolean }) {
   const t = useTranslations("WhatsAppAuth");
   const locale = useLocale();
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [countryCode, setCountryCode] = useState("961");
   const [number, setNumber] = useState("");
   const [phone, setPhone] = useState<string | null>(null); // set once a code was sent

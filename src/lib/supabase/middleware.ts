@@ -5,11 +5,18 @@ import type { Database } from "./database.types";
 import { sessionUser } from "./session-user";
 import { APP_USER_AGENT_MARKER } from "@/lib/app-user-agent";
 import { trafficSource } from "@/lib/traffic-source";
+import { REGION_COOKIE, REGION_INIT_COOKIE } from "@/lib/region";
 
-// /search, /browse/<service> and the /categories hub are open to visitors
-// (approved providers only, served from safe fields); a service's own
-// pages under /categories/<slug>/ still need an account.
-const PROTECTED_PREFIXES = ["/categories/", "/dashboard", "/onboarding", "/matches", "/feed", "/messages", "/profile", "/saved", "/settings", "/requests", "/welcome", "/notifications", "/announcements", "/verify-phone", "/featured", "/admin"];
+// Everything asks for an account first, except: signing in and up, the
+// legal and support pages, an invite link (it remembers the code, then
+// asks), and the website's front page -- Google requires a public home page
+// for "Continue with Google", and it only explains and leads to sign-up.
+const OPEN_PATHS = ["/login", "/signup", "/recover", "/reset-password", "/terms", "/privacy", "/child-safety", "/support", "/r"];
+const isOpenPath = (rest: string) => rest === "/" || OPEN_PATHS.some((p) => rest === p || rest.startsWith(p + "/"));
+
+// Signed in but not yet past "What brings you here?": these still work, so
+// the question (and what it leads to) can be answered.
+const SETUP_PATHS = ["/welcome", "/settings", "/admin"];
 
 // An admin account has no marketplace profiles -- the user-facing app
 // (categories, matches, messages, saved, ...) has nothing for it and only
@@ -98,26 +105,28 @@ export async function updateSession(request: NextRequest, response: NextResponse
     if (source) response.cookies.set(SOURCE_COOKIE, source, { maxAge: 30 * 86_400, path: "/", sameSite: "lax", httpOnly: true, secure: true });
   }
   if (short) return response;
-  const isProtected = PROTECTED_PREFIXES.some((p) => rest.startsWith(p));
+  const isProtected = !isOpenPath(rest);
+  const isApp = (request.headers.get("user-agent") ?? "").includes(APP_USER_AGENT_MARKER);
 
-  // The app opens like an app: Home, or for someone without an account the
-  // services and the people offering them (open to visitors) -- never the
-  // marketing page, and decided here so nothing else flashes first. Signing
-  // up comes when they act: message, save, request.
-  if (rest === "/" && (request.headers.get("user-agent") ?? "").includes(APP_USER_AGENT_MARKER)) {
-    return NextResponse.redirect(new URL(`/${locale}/${user ? "feed" : "categories"}`, request.url));
+  // The app opens like an app: Home, or for someone without an account
+  // sign-up -- never the marketing page, and decided here so nothing else
+  // flashes first.
+  if (rest === "/" && isApp) {
+    return NextResponse.redirect(new URL(`/${locale}/${user ? "feed" : "signup"}`, request.url));
   }
 
   if (isProtected && !user) {
-    const redirectUrl = new URL(`/${locale}/login`, request.url);
+    // Signing up comes first; "Log in" is one tap away on that page.
+    const redirectUrl = new URL(`/${locale}/signup`, request.url);
     // Query included -- deep links like /feed?post=...&reply=... are the
-    // destination, not just their pathname.
-    redirectUrl.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+    // destination, not just their pathname. Home is where they'd go anyway.
+    const next = request.nextUrl.pathname + request.nextUrl.search;
+    if (rest !== "/feed") redirectUrl.searchParams.set("next", next);
     return NextResponse.redirect(redirectUrl);
   }
 
   if (isProtected && user) {
-    const { data: profile } = await supabase.from("users").select("role, status").eq("id", user.id).single();
+    const { data: profile } = await supabase.from("users").select("role, status, intent, area_id").eq("id", user.id).single();
     if (profile?.status === "suspended") {
       await supabase.auth.signOut();
       const redirectUrl = new URL(`/${locale}/login`, request.url);
@@ -126,6 +135,21 @@ export async function updateSession(request: NextRequest, response: NextResponse
     }
     if (profile?.role === "admin" && !rest.startsWith("/admin")) {
       return NextResponse.redirect(new URL(`/${locale}${adminDestination(rest, request.nextUrl.search)}`, request.url));
+    }
+    // Not finished signing up (name, area) or not yet said what brings
+    // them here: that screen first, then on to where they were going.
+    if (profile && profile.role !== "admin" && !profile.intent && !SETUP_PATHS.some((p) => rest.startsWith(p))) {
+      const redirectUrl = new URL(`/${locale}/welcome`, request.url);
+      if (rest !== "/feed") redirectUrl.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+      return NextResponse.redirect(redirectUrl);
+    }
+    // Home opens on their own area, once per device (then it's theirs to change).
+    if (profile?.area_id && !request.cookies.has(REGION_INIT_COOKIE)) {
+      const cookie = { maxAge: 31_536_000, path: "/", sameSite: "lax" as const };
+      if (!request.cookies.get(REGION_COOKIE)?.value) {
+        response.cookies.set(REGION_COOKIE, profile.area_id, cookie);
+      }
+      response.cookies.set(REGION_INIT_COOKIE, "1", cookie);
     }
   }
 

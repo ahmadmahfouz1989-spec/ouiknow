@@ -29,7 +29,7 @@ export async function PUT(request: Request) {
   const parsed = saveSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Check the place" }, { status: 400 });
   const { kind, point, address, name } = parsed.data;
-  if (name && containsContactInfo(name)) return NextResponse.json({ error: "Please remove phone numbers from the name" }, { status: 400 });
+  if (name && containsContactInfo(name)) return NextResponse.json({ error: "Please remove phone numbers from the name", code: "contact_info_name" }, { status: 400 });
 
   const db = createAdminClient();
   await db.from("saved_places").delete().eq("user_id", user.id).eq("kind", kind);

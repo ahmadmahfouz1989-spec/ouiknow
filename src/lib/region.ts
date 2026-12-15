@@ -5,12 +5,20 @@
  * Lebanon.
  */
 export const REGION_COOKIE = "region";
+/**
+ * Set once Home's area has started from the account's own area (sign-up,
+ * or the middleware on a new device): after that, what they pick at the
+ * top of Home -- All Lebanon included -- is left alone.
+ */
+export const REGION_INIT_COOKIE = "region_init";
 
 /** Client only. */
 export function rememberRegion(id: string) {
   document.cookie = id
     ? `${REGION_COOKIE}=${id}; path=/; max-age=31536000; samesite=lax`
     : `${REGION_COOKIE}=; path=/; max-age=0; samesite=lax`;
+  // Their own pick, All Lebanon included: the account's area isn't put back.
+  document.cookie = `${REGION_INIT_COOKIE}=1; path=/; max-age=31536000; samesite=lax`;
 }
 
 /** Client only. */

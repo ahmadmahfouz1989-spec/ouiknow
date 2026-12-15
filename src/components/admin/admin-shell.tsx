@@ -9,7 +9,7 @@ import LocaleSwitcher from "@/components/locale-switcher";
 import ThemeSwitcher from "@/components/theme-switcher";
 import SignOutButton from "@/components/sign-out-button";
 import NotificationBell from "@/components/notification-bell";
-import { AdminIcon, BoxIcon, ChatIcon, FeedIcon, FlagIcon, GridIcon, MegaphoneIcon, PhotoIcon, UsersIcon } from "@/components/nav-icons";
+import { AdminIcon, BoxIcon, ChatIcon, FeedIcon, FlagIcon, GridIcon, MegaphoneIcon, PhotoIcon, SearchIcon, UsersIcon } from "@/components/nav-icons";
 import { ToastProvider } from "@/components/toast-provider";
 
 type NavItem = {
@@ -62,6 +62,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     { href: "/admin", label: t("navOverview"), Icon: GridIcon },
     { href: "/admin/profiles", label: t("navProfiles"), Icon: AdminIcon, count: counts?.pending },
     { href: "/admin/specializations", label: t("navSpecializations"), Icon: SparklesIcon, count: counts?.specializations },
+    { href: "/admin/search-words", label: t("navSearchWords"), Icon: SearchIcon },
     { href: "/admin/work", label: t("navWork"), Icon: PhotoIcon },
     { href: "/admin/reports", label: t("navReports"), Icon: FlagIcon, count: counts?.reports },
     { href: "/admin/activity", label: t("navActivity"), Icon: ChatIcon },

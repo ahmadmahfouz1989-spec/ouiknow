@@ -31,6 +31,8 @@ import HelpButton, { HelpIcon } from "@/components/tour/help-button";
 import type { CategorySlug } from "@/lib/category-slugs";
 import { LAST_CATEGORY_COOKIE } from "@/lib/last-category";
 import { REGION_COOKIE } from "@/lib/region";
+import { districtGroups } from "@/lib/region-places";
+import AreaPrompt from "@/components/area-prompt";
 
 const TAB = "tab-item flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] transition-[color,transform] active:scale-90";
 
@@ -74,7 +76,7 @@ export default async function AppShell({ children }: { children: React.ReactNode
       : Promise.resolve({ data: null }),
     // Points & invites (on the profile page): once released, invites are claimed here.
     pointsReleased(),
-    user ? supabase.from("users").select("email_verified_at, phone_verified_at").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    user ? supabase.from("users").select("email_verified_at, phone_verified_at, area_id, intent, role").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null }),
     // The Store button in the middle of the tabs: off until an admin switches it on (Admin → Store → Settings).
     storeInNav(),
   ]);
@@ -121,8 +123,14 @@ export default async function AppShell({ children }: { children: React.ReactNode
       }
     : null;
 
+  // An account from before sign-up asked for the area: a small pop-up asks
+  // for it once (it's on every page until answered -- one question).
+  const askArea = !!user && !!account && !account.area_id && !!account.intent && account.role !== "admin";
+  const areaGroups = askArea ? await districtGroups(locale) : null;
+
   return (
     <ToastProvider>
+      {areaGroups && <AreaPrompt groups={areaGroups} />}
       <NotificationsProvider signedIn={!!user}>
         <SavedProfilesProvider>
           <div className="flex min-h-dvh">

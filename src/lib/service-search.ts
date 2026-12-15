@@ -33,7 +33,7 @@ function entries(categories: Category[], subcategories: Subcategory[]): Entry[] 
       slug: c.slug,
       code: null,
       filter: false,
-      text: normalizeForSearch([c.slug, c.name_en, c.name_ar, c.tagline_en, c.tagline_ar].filter(Boolean).join(" ")),
+      text: normalizeForSearch([c.slug, c.name_en, c.name_ar, c.tagline_en, c.tagline_ar, ...(c.search_keywords ?? [])].filter(Boolean).join(" ")),
       label: { en: c.name_en, ar: c.name_ar },
     });
   }

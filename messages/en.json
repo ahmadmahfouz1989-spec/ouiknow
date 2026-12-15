@@ -294,7 +294,8 @@
     "submitting": "Creating account…",
     "hasAccount": "Already have an account?",
     "logIn": "Log in",
-    "subheadContact": "Create a free account to send your message — you'll come straight back to it."
+    "subheadContact": "Create a free account to send your message — you'll come straight back to it.",
+    "subheadShort": "Your phone or email, then your name and area. That's it."
   },
   "Login": {
     "title": "Welcome back",
@@ -386,7 +387,10 @@
     "descriptionPendingRequest": "We check every request before people see it. You'll get a notification when it's live — your matches will then appear here.",
     "editRequest": "Edit request",
     "addRole": "Add a role",
-    "addRoleBody": "Customer, freelancer, business or organization"
+    "addRoleBody": "Customer, freelancer, business or organization",
+    "createProvider": "Create a provider profile",
+    "createProviderBody": "Offer a service: as a freelancer, a business or an organization.",
+    "language": "Language"
   },
   "Wizard": {
     "changeRole": "← Change my choice",
@@ -1306,7 +1310,8 @@
     "specError": "That didn't work. Try again.",
     "navStore": "Store",
     "ev_shared": "{who} sent it to {name}",
-    "navJourney": "User journey"
+    "navJourney": "User journey",
+    "navSearchWords": "Search words"
   },
   "NannyOnboarding": {
     "editTitle": "Edit your profile",
@@ -1787,19 +1792,37 @@
     "customerTitle": "Customer / User",
     "customerBody": "I'm looking for services, professionals, businesses or organizations.",
     "customerRole": "Role: Customer",
-    "individualTitle": "Individual / Freelancer",
-    "individualBody": "I'm an independent professional, freelancer or skilled worker offering my services or expertise.",
+    "individualTitle": "Freelancer",
+    "individualBody": "I work for myself: a skill, a trade or a profession.",
     "individualRole": "Role: Service Provider",
-    "companyTitle": "Business / Company",
-    "companyBody": "We're a commercial or service business, or a private company.",
+    "companyTitle": "Business",
+    "companyBody": "A shop, a company or a team offering a service.",
     "companyRole": "Role: Business",
-    "organizationTitle": "Organization / Institution",
-    "organizationBody": "We're an institution, center, organization, office or professional team.",
+    "organizationTitle": "Organization",
+    "organizationBody": "An institution, center, association or office.",
     "organizationRole": "Role: Organization",
     "manyRoles": "One account can have several roles: a customer and a freelancer, or a customer and a business owner. Add more any time from your profile.",
     "addTitle": "Add a role",
     "whichBodyBusiness": "Pick the service you offer. You can add more services to your page later.",
-    "noneYet": "Coming soon."
+    "noneYet": "Coming soon.",
+    "whatBrings": "What brings you here?",
+    "whatBringsBody": "Choose one. You can do the other any time.",
+    "backNeed": "← Back, I need a service",
+    "offerAs": "How do you offer it?",
+    "offerAsBody": "Then pick your service, build your profile and choose the areas you cover.",
+    "areasLater": "You'll choose the areas you cover (as many as you like) in your profile.",
+    "saveFailed": "That didn't save. Check your connection and try again.",
+    "setupTitle": "Almost done",
+    "setupBody": "So people near you can find you.",
+    "nameLabel": "Your name",
+    "namePlaceholder": "First and last name",
+    "areaLabel": "Your area",
+    "areaPlaceholder": "Choose your area",
+    "offersConsent": "I agree to receive offers and news from OUIKNOW",
+    "nameRequired": "Enter your name.",
+    "areaRequired": "Choose your area.",
+    "saving": "Saving…",
+    "continue": "Continue"
   },
   "IdDocument": {
     "title": "Photo of your ID or driving licence",
@@ -3042,7 +3065,10 @@
     "lang_ar": "Arabic",
     "lang_en": "English",
     "lang_fr": "French",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "countNear": "{count} in {place}, then the rest of Lebanon",
+    "elsewhere": "Elsewhere in Lebanon",
+    "noneNear": "No one in {place} yet. Here's the rest of Lebanon:"
   },
   "PlacePicker": {
     "searchPickup": "Place, coordinates or link",
@@ -3884,7 +3910,26 @@
     "visitorsNoAccount": "No account yet",
     "visitorsSignedIn": "Signed in",
     "visitorsAppWeb": "App / web",
-    "signups": "Sign-ups"
+    "signups": "Sign-ups",
+    "intentTitle": "What brings you here?",
+    "intentHint": "Answers on the screen after sign-up (from Dec 15), and who stopped before answering.",
+    "intentNeed": "I need a service",
+    "intentOffer": "I offer a service",
+    "intentStoppedSetup": "Stopped at sign-up (no name or area)",
+    "intentStoppedQuestion": "Stopped at the question",
+    "areasTitle": "Customers and providers by area",
+    "areasHint": "From the area chosen at sign-up. Tap an area to list its people below, then message them or export the numbers.",
+    "area": "Area",
+    "customers": "Customers",
+    "providers": "Providers",
+    "offersOk": "Agreed to offers",
+    "noArea": "No area yet",
+    "kind": "Who",
+    "kindAll": "Customers and providers",
+    "kindCustomers": "Customers (no provider profile)",
+    "kindProviders": "Providers",
+    "anyArea": "Any area",
+    "offersOnly": "Agreed to receive offers"
   },
   "Tour": {
     "stepOf": "Step {step} of {total}",
@@ -3940,5 +3985,33 @@
       "track": "Once a rider is on the way, open the order to see them on the map until they deliver.",
       "cancel": "Yes. Open the order and tap Cancel order. You can say why if you like."
     }
+  },
+  "AreaPrompt": {
+    "title": "Where are you?",
+    "body": "Choose your area so Home shows the people near you first.",
+    "placeholder": "Choose your area",
+    "later": "Later",
+    "save": "Save",
+    "saving": "Saving…",
+    "failed": "That didn't save. Try again."
+  },
+  "AdminSearchWords": {
+    "title": "Search words",
+    "description": "Words people search each category by, in English, Arabic or everyday speech (ناني, babysitter, دليفري…). Search finds the category with any of them, whatever the app's language.",
+    "loading": "Loading…",
+    "none": "No words yet.",
+    "placeholder": "Add words, separated by commas",
+    "add": "Add",
+    "remove": "Remove {word}",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "failed": "Didn't save"
+  },
+  "ServerErrors": {
+    "contact_info": "Please remove phone numbers, emails, or social handles. Contact details are only shared once you match.",
+    "contact_info_name": "Please remove phone numbers from the name"
+  },
+  "Theme": {
+    "toggle": "Change the color theme"
   }
 }
